@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'screens/import_screen.dart';
+
 import 'theme/app_theme.dart';
 
 void main() {
@@ -17,23 +19,7 @@ class MyApp extends StatelessWidget {
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       themeMode: ThemeMode.system,
-      home: const HomePlaceholder(),
-    );
-  }
-}
-
-class HomePlaceholder extends StatelessWidget {
-  const HomePlaceholder({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: Center(
-        child: Text(
-          "Bristol",
-          style: Theme.of(context).textTheme.headlineSmall,
-        ),
-      ),
+      home: const ImportScreen(),
     );
   }
 }
