@@ -67,62 +67,55 @@ class HomeScreen extends StatelessWidget {
           horizontal: _pagePadding,
           vertical: 16,
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              "Tes cours",
-              style: AppTextStyles.caption(
-                colors.onSurface.withValues(alpha: 0.7),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Expanded(
-              child: courses.isEmpty
-                  ? Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          PhosphorIcon(
-                            PhosphorIconsRegular.cardsThree,
-                            size: 48,
-                            color: colors.onSurface.withValues(alpha: 0.3),
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            "Aucun cours pour l'instant",
-                            style: AppTextStyles.body(
-                              colors.onSurface.withValues(alpha: 0.6),
-                            ),
-                          ),
-                        ],
-                      ),
-                    )
-                  : ListView.separated(
-                      itemCount: courses.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 12),
-                      itemBuilder: (context, index) {
-                        final course = courses[index];
-                        return _CourseCard(
-                          course: course,
-                          isDark: isDark,
-                          onTap: () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => ConsultationScreen(
-                                course: course,
-                                onFinished: onRecordAttempt,
-                                onRenameCourse: onRenameCourse,
-                                onDeleteCourse: onDeleteCourse,
-                              ),
-                            ),
-                          ),
-                        );
-                      },
+        child: courses.isEmpty
+            ? Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    PhosphorIcon(
+                      PhosphorIconsRegular.cardsThree,
+                      size: 48,
+                      color: colors.onSurface.withValues(alpha: 0.3),
                     ),
-            ),
-          ],
-        ),
+                    const SizedBox(height: 12),
+                    Text(
+                      "Aucun cours pour l'instant",
+                      style: AppTextStyles.body(
+                        colors.onSurface.withValues(alpha: 0.6),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      "Appuie sur + pour créer ton premier cours",
+                      style: AppTextStyles.caption(
+                        colors.onSurface.withValues(alpha: 0.4),
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            : ListView.separated(
+                itemCount: courses.length,
+                separatorBuilder: (_, __) => const SizedBox(height: 12),
+                itemBuilder: (context, index) {
+                  final course = courses[index];
+                  return _CourseCard(
+                    course: course,
+                    isDark: isDark,
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => ConsultationScreen(
+                          course: course,
+                          onFinished: onRecordAttempt,
+                          onRenameCourse: onRenameCourse,
+                          onDeleteCourse: onDeleteCourse,
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
       ),
       floatingActionButton: FloatingActionButton(
         backgroundColor: colors.primary,
