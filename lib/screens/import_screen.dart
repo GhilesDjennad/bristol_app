@@ -6,6 +6,8 @@ import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
 import 'loading_screen.dart';
 
+const _pagePadding = 24.0;
+
 class ImportScreen extends StatefulWidget {
   final void Function(Course) onAddCourse;
   final void Function(Course, Attempt) onRecordAttempt;
@@ -68,9 +70,13 @@ class _ImportScreenState extends State<ImportScreen> {
     final border = isDark ? AppColors.borderDark : AppColors.borderLight;
 
     return Scaffold(
-      appBar: AppBar(title: const Text("Nouveau cours")),
+      appBar: AppBar(
+        title: const Text("Nouveau cours"),
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        elevation: 0,
+      ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.fromLTRB(_pagePadding, 16, _pagePadding, 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -91,7 +97,12 @@ class _ImportScreenState extends State<ImportScreen> {
                 ),
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 32),
+            Text(
+              "Contenu du cours",
+              style: AppTextStyles.caption(colors.onSurface),
+            ),
+            const SizedBox(height: 8),
             _segmentedToggle(
               children: [
                 _toggleContent(
@@ -131,25 +142,38 @@ class _ImportScreenState extends State<ImportScreen> {
             else
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.symmetric(vertical: 40),
+                padding: const EdgeInsets.symmetric(
+                  vertical: 32,
+                  horizontal: 16,
+                ),
                 decoration: BoxDecoration(
                   border: Border.all(color: border),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Center(
-                  child: Text(
-                    "Choisir un fichier (PDF, DOCX)",
-                    style: AppTextStyles.body(
-                      colors.onSurface.withValues(alpha: 0.6),
+                child: Column(
+                  children: [
+                    PhosphorIcon(
+                      PhosphorIconsRegular.uploadSimple,
+                      size: 28,
+                      color: colors.onSurface.withValues(alpha: 0.4),
                     ),
-                  ),
+                    const SizedBox(height: 12),
+                    Text(
+                      "Choisir un fichier (PDF, DOCX)",
+                      textAlign: TextAlign.center,
+                      style: AppTextStyles.body(
+                        colors.onSurface.withValues(alpha: 0.6),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 32),
             Text(
               "Nombre de cartes : ${_cardCount.round()}",
               style: AppTextStyles.caption(colors.onSurface),
             ),
+            const SizedBox(height: 4),
             Slider(
               value: _cardCount,
               min: 5,
@@ -158,7 +182,7 @@ class _ImportScreenState extends State<ImportScreen> {
               activeColor: colors.primary,
               onChanged: (value) => setState(() => _cardCount = value),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 24),
             Text(
               "Difficulté des questions générées",
               style: AppTextStyles.caption(colors.onSurface),

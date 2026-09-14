@@ -9,6 +9,8 @@ import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
 import '../widgets/progress_dots.dart';
 
+const _pagePadding = 24.0;
+
 class ReviewScreen extends StatefulWidget {
   final List<Flashcard> flashcards;
   final Course course;
@@ -128,10 +130,19 @@ class _ReviewScreenState extends State<ReviewScreen>
       final incorrectCount = _results.length - correctCount;
 
       return Scaffold(
-        appBar: AppBar(title: const Text("Résultats")),
+        appBar: AppBar(
+          title: const Text("Résultats"),
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+          elevation: 0,
+        ),
         body: SafeArea(
           child: Padding(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.fromLTRB(
+              _pagePadding,
+              8,
+              _pagePadding,
+              24,
+            ),
             child: Column(
               children: [
                 _ScoreSummary(
@@ -182,36 +193,50 @@ class _ReviewScreenState extends State<ReviewScreen>
         ? AppColors.textPrimaryDark
         : AppColors.textPrimaryLight;
 
+    final screenWidth = MediaQuery.of(context).size.width;
+    final cardWidth = (screenWidth - _pagePadding * 2).clamp(240.0, 340.0);
+    final cardHeight = cardWidth * 380 / 300;
+
     return Scaffold(
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+          padding: const EdgeInsets.symmetric(
+            horizontal: _pagePadding,
+            vertical: 16,
+          ),
           child: Column(
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Row(
-                    children: [
-                      ProgressDots(
-                        total: widget.flashcards.length,
-                        current: _currentIndex,
+              SizedBox(
+                height: 44,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: IconButton(
+                        icon: PhosphorIcon(
+                          PhosphorIconsRegular.x,
+                          color: textColor,
+                        ),
+                        onPressed: () => _confirmExit(context),
                       ),
-                      const SizedBox(width: 12),
-                      Text(
-                        "${_currentIndex + 1}/${widget.flashcards.length}",
-                        style: AppTextStyles.caption(textColor),
-                      ),
-                    ],
-                  ),
-                  IconButton(
-                    icon: PhosphorIcon(
-                      PhosphorIconsRegular.x,
-                      color: textColor,
                     ),
-                    onPressed: () => _confirmExit(context),
-                  ),
-                ],
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        ProgressDots(
+                          total: widget.flashcards.length,
+                          current: _currentIndex,
+                        ),
+                        const SizedBox(width: 12),
+                        Text(
+                          "${_currentIndex + 1}/${widget.flashcards.length}",
+                          style: AppTextStyles.caption(textColor),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
               const Spacer(),
               GestureDetector(
@@ -241,6 +266,8 @@ class _ReviewScreenState extends State<ReviewScreen>
                                     surface,
                                     textColor,
                                     isDark,
+                                    cardWidth,
+                                    cardHeight,
                                   ),
                                 )
                               : _buildFace(
@@ -248,6 +275,8 @@ class _ReviewScreenState extends State<ReviewScreen>
                                   surface,
                                   textColor,
                                   isDark,
+                                  cardWidth,
+                                  cardHeight,
                                 ),
                         );
                       },
@@ -272,56 +301,58 @@ class _ReviewScreenState extends State<ReviewScreen>
       ),
       builder: (context) {
         final colors = Theme.of(context).colorScheme;
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                "Quitter la révision ?",
-                style: AppTextStyles.sectionTitle(colors.onSurface),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                "Ta progression sur cette série ne sera pas enregistrée.",
-                style: AppTextStyles.body(
-                  colors.onSurface.withValues(alpha: 0.7),
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  "Quitter la révision ?",
+                  style: AppTextStyles.sectionTitle(colors.onSurface),
                 ),
-              ),
-              const SizedBox(height: 24),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: colors.primary,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
+                const SizedBox(height: 8),
+                Text(
+                  "Ta progression sur cette série ne sera pas enregistrée.",
+                  style: AppTextStyles.body(
+                    colors.onSurface.withValues(alpha: 0.7),
+                  ),
+                ),
+                const SizedBox(height: 24),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: colors.primary,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    onPressed: () {
+                      Navigator.pop(context);
+                      Navigator.pop(context);
+                    },
+                    child: Text(
+                      "Quitter",
+                      style: AppTextStyles.buttonLabel(colors.onPrimary),
                     ),
                   ),
-                  onPressed: () {
-                    Navigator.pop(context);
-                    Navigator.pop(context);
-                  },
-                  child: Text(
-                    "Quitter",
-                    style: AppTextStyles.buttonLabel(colors.onPrimary),
+                ),
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: TextButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: Text(
+                      "Annuler",
+                      style: AppTextStyles.buttonLabel(colors.onSurface),
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 8),
-              SizedBox(
-                width: double.infinity,
-                child: TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: Text(
-                    "Annuler",
-                    style: AppTextStyles.buttonLabel(colors.onSurface),
-                  ),
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         );
       },
@@ -333,11 +364,13 @@ class _ReviewScreenState extends State<ReviewScreen>
     Color background,
     Color textColor,
     bool isDark,
+    double width,
+    double height,
   ) {
     final reveal = _revealColor(isDark);
     return Container(
-      width: 300,
-      height: 380,
+      width: width,
+      height: height,
       padding: const EdgeInsets.all(24),
       alignment: Alignment.center,
       decoration: BoxDecoration(

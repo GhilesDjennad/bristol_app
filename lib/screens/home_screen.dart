@@ -8,6 +8,8 @@ import 'consultation_screen.dart';
 import 'import_screen.dart';
 import 'settings_screen.dart';
 
+const _pagePadding = 24.0;
+
 class HomeScreen extends StatelessWidget {
   final List<Course> courses;
   final void Function(Course) onAddCourse;
@@ -39,24 +41,32 @@ class HomeScreen extends StatelessWidget {
         ),
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         elevation: 0,
+        titleSpacing: _pagePadding,
         actions: [
-          IconButton(
-            tooltip: "Paramètres",
-            icon: PhosphorIcon(
-              PhosphorIconsRegular.gearSix,
-              color: colors.onSurface,
-            ),
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => SettingsScreen(onResetData: onResetData),
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: IconButton(
+              tooltip: "Paramètres",
+              icon: PhosphorIcon(
+                PhosphorIconsRegular.gearSix,
+                color: colors.onSurface,
+              ),
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) =>
+                      SettingsScreen(onResetData: onResetData),
+                ),
               ),
             ),
           ),
         ],
       ),
       body: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+        padding: const EdgeInsets.symmetric(
+          horizontal: _pagePadding,
+          vertical: 16,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -70,11 +80,22 @@ class HomeScreen extends StatelessWidget {
             Expanded(
               child: courses.isEmpty
                   ? Center(
-                      child: Text(
-                        "Aucun cours pour l'instant",
-                        style: AppTextStyles.body(
-                          colors.onSurface.withValues(alpha: 0.6),
-                        ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          PhosphorIcon(
+                            PhosphorIconsRegular.cardsThree,
+                            size: 48,
+                            color: colors.onSurface.withValues(alpha: 0.3),
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            "Aucun cours pour l'instant",
+                            style: AppTextStyles.body(
+                              colors.onSurface.withValues(alpha: 0.6),
+                            ),
+                          ),
+                        ],
                       ),
                     )
                   : ListView.separated(
@@ -138,9 +159,10 @@ class _CourseCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final meta = course.attempts.isEmpty
-        ? "${course.flashcards.length} cartes"
-        : "${course.flashcards.length} cartes, dernier score ${course.attempts.last.correctCount}/${course.attempts.last.results.length}";
+    final hasAttempts = course.attempts.isNotEmpty;
+    final subtitle = hasAttempts
+        ? "Révisé le ${_formatDate(course.attempts.last.date)}"
+        : "Pas encore révisé";
 
     return InkWell(
       onTap: onTap,
@@ -154,26 +176,79 @@ class _CourseCard extends StatelessWidget {
             color: isDark ? AppColors.borderDark : AppColors.borderLight,
           ),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        child: Row(
           children: [
-            Text(
-              course.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTextStyles.sectionTitle(colors.onSurface),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              meta,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTextStyles.caption(
-                colors.onSurface.withValues(alpha: 0.6),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    course.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.sectionTitle(colors.onSurface),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.caption(
+                      colors.onSurface.withValues(alpha: 0.6),
+                    ),
+                  ),
+                ],
               ),
             ),
+            if (hasAttempts) ...[
+              const SizedBox(width: 12),
+              _ScoreCircle(
+                correct: course.attempts.last.correctCount,
+                total: course.attempts.last.results.length,
+              ),
+            ],
           ],
         ),
+      ),
+    );
+  }
+
+  String _formatDate(DateTime date) {
+    const months = [
+      "jan.",
+      "fév.",
+      "mars",
+      "avr.",
+      "mai",
+      "juin",
+      "juil.",
+      "août",
+      "sept.",
+      "oct.",
+      "nov.",
+      "déc.",
+    ];
+    return "${date.day} ${months[date.month - 1]}";
+  }
+}
+
+class _ScoreCircle extends StatelessWidget {
+  final int correct;
+  final int total;
+
+  const _ScoreCircle({required this.correct, required this.total});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      width: 44,
+      height: 44,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(shape: BoxShape.circle, color: colors.primary),
+      child: Text(
+        "$correct/$total",
+        style: AppTextStyles.caption(colors.onPrimary),
       ),
     );
   }

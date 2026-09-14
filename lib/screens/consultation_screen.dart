@@ -7,6 +7,8 @@ import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
 import 'review_screen.dart';
 
+const _pagePadding = 24.0;
+
 class ConsultationScreen extends StatefulWidget {
   final Course course;
   final void Function(Course, Attempt) onFinished;
@@ -40,32 +42,54 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: InkWell(
-          onTap: _showRenameDialog,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Flexible(
-                child: Text(_course.name, overflow: TextOverflow.ellipsis),
-              ),
-              const SizedBox(width: 6),
-              const PhosphorIcon(PhosphorIconsRegular.pencilSimple, size: 16),
-            ],
-          ),
-        ),
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        elevation: 0,
         actions: [
-          IconButton(
-            tooltip: "Supprimer",
-            icon: PhosphorIcon(PhosphorIconsRegular.trash, color: hardColor),
-            onPressed: _confirmDelete,
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: IconButton(
+              tooltip: "Supprimer",
+              icon: PhosphorIcon(PhosphorIconsRegular.trash, color: hardColor),
+              onPressed: _confirmDelete,
+            ),
           ),
         ],
       ),
       body: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
+        padding: const EdgeInsets.symmetric(
+          horizontal: _pagePadding,
+          vertical: 16,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            InkWell(
+              onTap: _showRenameDialog,
+              borderRadius: BorderRadius.circular(8),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Text(
+                      _course.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.screenTitle(colors.onSurface),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: PhosphorIcon(
+                      PhosphorIconsRegular.pencilSimple,
+                      size: 18,
+                      color: colors.onSurface.withValues(alpha: 0.5),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 24),
             if (reversedAttempts.isNotEmpty) ...[
               Text(
                 "Historique",
@@ -97,7 +121,7 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 24),
             ],
             Expanded(
               child: ListView.separated(
@@ -131,7 +155,7 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
           size: 18,
         ),
         label: Text(
-          "Recommencer",
+          "Réviser",
           style: AppTextStyles.buttonLabel(colors.onPrimary),
         ),
       ),
@@ -181,29 +205,71 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
     final hardColor = Theme.of(context).brightness == Brightness.dark
         ? AppColors.ratingHardDark
         : AppColors.ratingHardLight;
-    showDialog(
+
+    showModalBottomSheet(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text("Supprimer ce cours ?"),
-        content: Text(
-          "« ${_course.name} » et tout son historique seront définitivement supprimés.",
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text("Annuler"),
-          ),
-          TextButton(
-            style: TextButton.styleFrom(foregroundColor: hardColor),
-            onPressed: () {
-              widget.onDeleteCourse(_course);
-              Navigator.pop(context);
-              Navigator.pop(context);
-            },
-            child: const Text("Supprimer"),
-          ),
-        ],
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
+      builder: (context) {
+        final colors = Theme.of(context).colorScheme;
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  "Supprimer ce cours ?",
+                  style: AppTextStyles.sectionTitle(colors.onSurface),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  "« ${_course.name} » et tout son historique seront définitivement supprimés.",
+                  style: AppTextStyles.body(
+                    colors.onSurface.withValues(alpha: 0.7),
+                  ),
+                ),
+                const SizedBox(height: 24),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: hardColor,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    onPressed: () {
+                      widget.onDeleteCourse(_course);
+                      Navigator.pop(context);
+                      Navigator.pop(context);
+                    },
+                    child: Text(
+                      "Supprimer",
+                      style: AppTextStyles.buttonLabel(Colors.white),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: TextButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: Text(
+                      "Annuler",
+                      style: AppTextStyles.buttonLabel(colors.onSurface),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

@@ -6,6 +6,8 @@ import '../providers/theme_provider.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
 
+const _pagePadding = 24.0;
+
 class SettingsScreen extends ConsumerWidget {
   final VoidCallback onResetData;
 
@@ -22,9 +24,13 @@ class SettingsScreen extends ConsumerWidget {
         : AppColors.ratingHardLight;
 
     return Scaffold(
-      appBar: AppBar(title: const Text("Paramètres")),
+      appBar: AppBar(
+        title: const Text("Paramètres"),
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        elevation: 0,
+      ),
       body: ListView(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.fromLTRB(_pagePadding, 16, _pagePadding, 24),
         children: [
           Text(
             "Apparence",
@@ -86,9 +92,19 @@ class SettingsScreen extends ConsumerWidget {
               border: Border.all(color: border),
             ),
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text("Bristol", style: AppTextStyles.body(colors.onSurface)),
+                PhosphorIcon(
+                  PhosphorIconsRegular.info,
+                  color: colors.onSurface.withValues(alpha: 0.5),
+                  size: 18,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    "Bristol",
+                    style: AppTextStyles.body(colors.onSurface),
+                  ),
+                ),
                 Text(
                   "v0.1.0",
                   style: AppTextStyles.caption(
@@ -149,27 +165,74 @@ class SettingsScreen extends ConsumerWidget {
   }
 
   void _confirmReset(BuildContext context) {
-    showDialog(
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final hardColor = isDark
+        ? AppColors.ratingHardDark
+        : AppColors.ratingHardLight;
+
+    showModalBottomSheet(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text("Réinitialiser les données ?"),
-        content: const Text(
-          "Tous tes cours et ton historique seront définitivement supprimés.",
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text("Annuler"),
-          ),
-          TextButton(
-            onPressed: () {
-              onResetData();
-              Navigator.pop(context);
-            },
-            child: const Text("Supprimer"),
-          ),
-        ],
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
+      builder: (context) {
+        final colors = Theme.of(context).colorScheme;
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  "Réinitialiser les données ?",
+                  style: AppTextStyles.sectionTitle(colors.onSurface),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  "Tous tes cours et ton historique seront définitivement supprimés.",
+                  style: AppTextStyles.body(
+                    colors.onSurface.withValues(alpha: 0.7),
+                  ),
+                ),
+                const SizedBox(height: 24),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: hardColor,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    onPressed: () {
+                      onResetData();
+                      Navigator.pop(context);
+                    },
+                    child: Text(
+                      "Supprimer",
+                      style: AppTextStyles.buttonLabel(Colors.white),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: TextButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: Text(
+                      "Annuler",
+                      style: AppTextStyles.buttonLabel(colors.onSurface),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }
