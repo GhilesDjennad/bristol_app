@@ -24,3 +24,11 @@ String formatCount(int count, String singular, [String? plural]) {
   final word = count > 1 ? (plural ?? '${singular}s') : singular;
   return '$count $word';
 }
+
+/// Taille d'un fichier : 356 000 octets → « 348 Ko », 2 500 000 → « 2,4 Mo ».
+String formatFileSize(int bytes) {
+  const kilo = 1024;
+  if (bytes < kilo * kilo) return '${(bytes / kilo).ceil()}\u00A0Ko';
+  final mega = (bytes / (kilo * kilo)).toStringAsFixed(1).replaceAll('.', ',');
+  return '$mega\u00A0Mo';
+}
