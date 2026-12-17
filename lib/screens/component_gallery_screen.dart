@@ -4,7 +4,6 @@ import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../dev/demo_courses.dart';
 import '../providers/courses_provider.dart';
-import '../providers/theme_provider.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_dimens.dart';
 import '../theme/theme_context.dart';
@@ -15,6 +14,7 @@ import '../widgets/bristol_icon_button.dart';
 import '../widgets/bristol_progress_bar.dart';
 import '../widgets/bristol_segmented_control.dart';
 import '../widgets/confirm_sheet.dart';
+import '../widgets/theme_mode_selector.dart';
 import 'loading_screen.dart';
 
 /// Écran de développement : montre tous les composants communs, pour les
@@ -51,7 +51,7 @@ class ComponentGalleryScreen extends StatelessWidget {
               ],
             ),
             const SizedBox(height: AppSpacing.xl),
-            const _ThemeModeSwitcher(),
+            const ThemeModeSelector(),
             const SizedBox(height: AppSpacing.md),
             const _DemoDataButton(),
             _Section(
@@ -292,39 +292,6 @@ class _Section extends StatelessWidget {
           ],
         ],
       ),
-    );
-  }
-}
-
-/// Bascule clair / sombre / système directement dans la galerie.
-/// Elle lit et modifie le même provider que l'écran Paramètres.
-class _ThemeModeSwitcher extends ConsumerWidget {
-  const _ThemeModeSwitcher();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final mode = ref.watch(themeModeProvider);
-
-    return BristolSegmentedControl<ThemeMode>(
-      selected: mode,
-      onChanged: (value) => ref.read(themeModeProvider.notifier).setMode(value),
-      segments: [
-        BristolSegment(
-          value: ThemeMode.light,
-          label: 'Clair',
-          icon: PhosphorIconsRegular.sun,
-        ),
-        BristolSegment(
-          value: ThemeMode.dark,
-          label: 'Sombre',
-          icon: PhosphorIconsRegular.moon,
-        ),
-        BristolSegment(
-          value: ThemeMode.system,
-          label: 'Système',
-          icon: PhosphorIconsRegular.circleHalf,
-        ),
-      ],
     );
   }
 }
