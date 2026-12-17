@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
@@ -5,6 +6,8 @@ import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../providers/theme_provider.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
+import '../widgets/bristol_button.dart';
+import 'component_gallery_screen.dart';
 
 const _pagePadding = 24.0;
 
@@ -77,6 +80,21 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 32),
+          if (kDebugMode) ...[
+            BristolButton(
+              label: "Galerie des composants",
+              icon: PhosphorIconsRegular.sparkle,
+              variant: BristolButtonVariant.neutral,
+              expand: true,
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const ComponentGalleryScreen(),
+                ),
+              ),
+            ),
+            const SizedBox(height: 32),
+          ],
           Text(
             "À propos",
             style: AppTextStyles.caption(
