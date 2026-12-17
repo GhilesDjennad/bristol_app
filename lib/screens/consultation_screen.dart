@@ -162,6 +162,7 @@ class _CourseHero extends StatelessWidget {
     return BristolCard(
       color: courseColor(course.id),
       radius: AppRadius.xl,
+      heroTag: courseHeroTag(course.id),
       padding: const EdgeInsets.all(AppSpacing.xl),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

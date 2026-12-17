@@ -333,6 +333,7 @@ class _CourseTile extends StatelessWidget {
     return BristolCard(
       color: courseColor(course.id),
       radius: AppRadius.lg,
+      heroTag: courseHeroTag(course.id),
       onPressed: onTap,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

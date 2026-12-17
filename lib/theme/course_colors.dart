@@ -15,3 +15,7 @@ Color courseColor(String courseId) {
   final sum = courseId.codeUnits.fold<int>(0, (total, unit) => total + unit);
   return _courseColors[sum % _courseColors.length];
 }
+
+/// Tag Hero du fond coloré d'un cours : il relie la tuile de l'accueil à la
+/// grande carte de la fiche, pour que l'une s'agrandisse jusqu'à l'autre.
+Object courseHeroTag(String courseId) => 'course-$courseId';

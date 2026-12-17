@@ -1,7 +1,9 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
 import 'app_text_styles.dart';
+import 'page_transitions.dart';
 
 /// ThemeData de Bristol. Le clair et le sombre partagent la même
 /// construction : seules les couleurs ([BristolColors]) changent.
@@ -47,6 +49,14 @@ abstract final class AppTheme {
       scaffoldBackgroundColor: c.background,
       canvasColor: c.background,
       splashFactory: InkRipple.splashFactory,
+      // Android : notre transition. iOS : celle du système, qui garde le
+      // geste « glisser depuis le bord pour revenir ».
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: BristolPageTransitionsBuilder(),
+          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+        },
+      ),
       iconTheme: IconThemeData(color: c.textPrimary),
       dividerTheme: DividerThemeData(color: c.border, thickness: 1, space: 1),
       filledButtonTheme: FilledButtonThemeData(
