@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_colors.dart';
 import '../theme/app_dimens.dart';
 import '../theme/theme_context.dart';
 import 'pressable_scale.dart';
@@ -19,6 +20,10 @@ enum BristolButtonVariant {
 
   /// Inverse du fond : blanc en sombre, noir en clair (« Importer un PDF »).
   inverse,
+
+  /// Encre et citron dans les deux modes : pour un bouton posé sur une
+  /// couleur de marque, comme « Commencer » sur la carte citron.
+  ink,
 }
 
 enum BristolButtonSize { regular, large }
@@ -64,6 +69,7 @@ class BristolButton extends StatelessWidget {
       BristolButtonVariant.danger => (c.danger, c.onFill),
       BristolButtonVariant.neutral => (c.surface, c.textPrimary),
       BristolButtonVariant.inverse => (c.textPrimary, c.background),
+      BristolButtonVariant.ink => (BristolPalette.ink, BristolPalette.lime),
     };
 
     final isLarge = size == BristolButtonSize.large;
