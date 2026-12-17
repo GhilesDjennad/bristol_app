@@ -6,6 +6,7 @@ import '../models/course.dart';
 import '../providers/courses_provider.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_dimens.dart';
+import '../theme/course_colors.dart';
 import '../theme/theme_context.dart';
 import '../utils/formatters.dart';
 import '../widgets/bristol_button.dart';
@@ -344,19 +345,6 @@ class _CourseTile extends StatelessWidget {
   final Course course;
   final VoidCallback onTap;
 
-  static const _colors = [
-    BristolPalette.violet,
-    BristolPalette.coral,
-    BristolPalette.sky,
-  ];
-
-  /// Toujours la même couleur pour un même cours : on la déduit de son id
-  /// (la somme des codes de ses caractères), sans rien avoir à stocker.
-  Color get _color {
-    final sum = course.id.codeUnits.fold<int>(0, (total, unit) => total + unit);
-    return _colors[sum % _colors.length];
-  }
-
   @override
   Widget build(BuildContext context) {
     final text = context.text;
@@ -364,7 +352,7 @@ class _CourseTile extends StatelessWidget {
     final successRate = _lastSuccessRate(course);
 
     return BristolCard(
-      color: _color,
+      color: courseColor(course.id),
       radius: AppRadius.lg,
       onPressed: onTap,
       child: Column(

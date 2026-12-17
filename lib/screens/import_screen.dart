@@ -10,6 +10,7 @@ import '../widgets/bristol_button.dart';
 import '../widgets/bristol_card.dart';
 import '../widgets/bristol_icon_button.dart';
 import '../widgets/bristol_segmented_control.dart';
+import '../widgets/bristol_text_field.dart';
 import 'loading_screen.dart';
 
 /// Nouveau cours : choisir le PDF, le nommer, régler la génération.
@@ -132,8 +133,10 @@ class _ImportScreenState extends State<ImportScreen> {
                   ),
                   const SizedBox(height: AppSpacing.xxl),
                   const _Label('Nom du cours'),
-                  _NameField(
+                  BristolTextField(
                     controller: _nameController,
+                    hintText: 'Ex. Photosynthèse',
+                    maxLength: 40,
                     onChanged: (_) => setState(() {}),
                   ),
                   const SizedBox(height: AppSpacing.xxl),
@@ -321,53 +324,6 @@ class _PdfPicker extends StatelessWidget {
             onPressed: onRemove,
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _NameField extends StatelessWidget {
-  const _NameField({required this.controller, required this.onChanged});
-
-  final TextEditingController controller;
-  final ValueChanged<String> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    final text = context.text;
-    final radius = BorderRadius.circular(AppRadius.md);
-
-    return TextField(
-      controller: controller,
-      onChanged: onChanged,
-      maxLength: 40,
-      textCapitalization: TextCapitalization.sentences,
-      textInputAction: TextInputAction.done,
-      style: text.bodyLarge,
-      cursorColor: c.textPrimary,
-      decoration: InputDecoration(
-        hintText: 'Ex. Photosynthèse',
-        hintStyle: text.bodyLarge?.copyWith(color: c.textSecondary),
-        counterText: '', // on cache le compteur « 0/40 »
-        filled: true,
-        fillColor: c.surface,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.xl,
-          vertical: 18,
-        ),
-        border: OutlineInputBorder(
-          borderRadius: radius,
-          borderSide: BorderSide.none,
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: radius,
-          borderSide: BorderSide.none,
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: radius,
-          borderSide: BorderSide(color: c.textPrimary, width: 2),
-        ),
       ),
     );
   }
