@@ -15,6 +15,7 @@ import '../widgets/bristol_icon_button.dart';
 import '../widgets/bristol_progress_bar.dart';
 import '../widgets/bristol_segmented_control.dart';
 import '../widgets/confirm_sheet.dart';
+import 'loading_screen.dart';
 
 /// Écran de développement : montre tous les composants communs, pour les
 /// vérifier en clair et en sombre. Accessible depuis Paramètres, en debug
@@ -152,6 +153,42 @@ class ComponentGalleryScreen extends StatelessWidget {
                       foreground: BristolPalette.ink,
                     ),
                   ],
+                ),
+              ],
+            ),
+            _Section(
+              title: 'Écrans de test',
+              children: [
+                BristolButton(
+                  label: 'Génération réussie',
+                  icon: PhosphorIconsRegular.sparkle,
+                  variant: BristolButtonVariant.neutral,
+                  expand: true,
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const LoadingScreen(
+                        courseName: 'Cours de test',
+                        cardCount: 10,
+                      ),
+                    ),
+                  ),
+                ),
+                BristolButton(
+                  label: 'Génération en échec',
+                  icon: PhosphorIconsRegular.warningCircle,
+                  variant: BristolButtonVariant.neutral,
+                  expand: true,
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const LoadingScreen(
+                        courseName: 'Cours de test',
+                        cardCount: 10,
+                        simulateFailure: true,
+                      ),
+                    ),
+                  ),
                 ),
               ],
             ),
