@@ -12,6 +12,7 @@ import '../widgets/bristol_card.dart';
 import '../widgets/bristol_icon_button.dart';
 import '../widgets/confirm_sheet.dart';
 import '../widgets/theme_mode_selector.dart';
+import '../widgets/section_title.dart';
 import 'component_gallery_screen.dart';
 
 /// Version affichée dans « À propos ». À garder en phase avec `version`
@@ -76,9 +77,9 @@ class SettingsScreen extends ConsumerWidget {
                 ),
               ],
             ),
-            const _SectionTitle('Apparence'),
+            const SectionTitle('Apparence'),
             const ThemeModeSelector(),
-            const _SectionTitle('Données'),
+            const SectionTitle('Données'),
             _SettingsTile(
               icon: PhosphorIconsRegular.cardsThree,
               title: formatCount(courses.length, 'cours', 'cours'),
@@ -96,7 +97,7 @@ class SettingsScreen extends ConsumerWidget {
             ),
             // Visible seulement pendant le développement (flutter run).
             if (kDebugMode) ...[
-              const _SectionTitle('Développement'),
+              const SectionTitle('Développement'),
               _SettingsTile(
                 icon: PhosphorIconsRegular.sparkle,
                 title: 'Galerie des composants',
@@ -110,30 +111,10 @@ class SettingsScreen extends ConsumerWidget {
                 ),
               ),
             ],
-            const _SectionTitle('À propos'),
+            const SectionTitle('À propos'),
             const _AboutCard(),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle(this.label);
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(
-        top: AppSpacing.xxl,
-        bottom: AppSpacing.md,
-      ),
-      child: Semantics(
-        header: true,
-        child: Text(label, style: context.text.titleLarge),
       ),
     );
   }

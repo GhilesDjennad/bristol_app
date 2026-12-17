@@ -13,6 +13,7 @@ import '../widgets/bristol_button.dart';
 import '../widgets/bristol_card.dart';
 import '../widgets/bristol_chip.dart';
 import '../widgets/bristol_icon_button.dart';
+import '../widgets/section_title.dart';
 import 'consultation_screen.dart';
 import 'import_screen.dart';
 import 'review_screen.dart';
@@ -61,7 +62,11 @@ class HomeScreen extends ConsumerWidget {
                     const SizedBox(height: AppSpacing.md),
                     _StatsRow(stats: stats),
                     const SizedBox(height: AppSpacing.xxl),
-                    _SectionTitle(count: courses.length),
+                    SectionTitle(
+                      'Mes cours',
+                      trailing: formatCount(courses.length, 'cours', 'cours'),
+                      padding: EdgeInsets.zero,
+                    ),
                   ],
                 ],
               ),
@@ -308,32 +313,6 @@ class _StatTile extends StatelessWidget {
           Text(label, style: context.text.bodySmall),
         ],
       ),
-    );
-  }
-}
-
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle({required this.count});
-
-  final int count;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.baseline,
-      textBaseline: TextBaseline.alphabetic,
-      children: [
-        Expanded(
-          child: Semantics(
-            header: true,
-            child: Text('Mes cours', style: context.text.titleLarge),
-          ),
-        ),
-        Text(
-          formatCount(count, 'cours', 'cours'),
-          style: context.text.bodySmall,
-        ),
-      ],
     );
   }
 }
