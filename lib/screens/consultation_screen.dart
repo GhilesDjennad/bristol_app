@@ -3,14 +3,23 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../models/course.dart';
-import '../models/flashcard.dart';
 import '../providers/courses_provider.dart';
 import '../theme/app_colors.dart';
-import '../theme/app_text_styles.dart';
+import '../theme/app_dimens.dart';
+import '../theme/course_colors.dart';
+import '../theme/theme_context.dart';
+import '../utils/formatters.dart';
+import '../widgets/bristol_button.dart';
+import '../widgets/bristol_card.dart';
+import '../widgets/bristol_chip.dart';
+import '../widgets/bristol_icon_button.dart';
+import '../widgets/bristol_text_field.dart';
+import '../widgets/confirm_sheet.dart';
+import '../widgets/flashcard_tile.dart';
 import 'review_screen.dart';
 
-const _pagePadding = 24.0;
-
+/// Fiche d'un cours : sa carte de couleur avec le bouton « Réviser », la
+/// progression des sessions, puis toutes ses flashcards.
 class ConsultationScreen extends ConsumerStatefulWidget {
   final String courseId;
 
@@ -21,401 +30,425 @@ class ConsultationScreen extends ConsumerStatefulWidget {
 }
 
 class _ConsultationScreenState extends ConsumerState<ConsultationScreen> {
-  /// Dernière version connue du cours. Temporaire : l'écran sera réécrit
-  /// à la partie 9.
-  late Course _course;
+  /// Dernière version connue du cours. Sert pendant l'animation de sortie
+  /// qui suit une suppression, quand le cours n'existe déjà plus.
+  Course? _lastKnown;
+
+  Future<void> _rename(Course course) async {
+    final newName = await showModalBottomSheet<String>(
+      context: context,
+      // La feuille peut remonter au-dessus du clavier.
+      isScrollControlled: true,
+      builder: (context) => _RenameSheet(initialName: course.name),
+    );
+    if (newName == null || newName.isEmpty || newName == course.name) return;
+    ref.read(coursesProvider.notifier).rename(course.id, newName);
+  }
+
+  Future<void> _delete(Course course) async {
+    final confirmed = await showConfirmSheet(
+      context,
+      title: 'Supprimer ce cours ?',
+      message:
+          '« ${course.name} » et tout son historique seront définitivement supprimés.',
+      confirmLabel: 'Supprimer',
+      destructive: true,
+    );
+    if (!confirmed || !mounted) return;
+
+    // On récupère ce dont on a besoin avant de fermer l'écran.
+    final notifier = ref.read(coursesProvider.notifier);
+    final messenger = ScaffoldMessenger.of(context);
+
+    Navigator.pop(context);
+    notifier.delete(course.id);
+    messenger.showSnackBar(
+      SnackBar(content: Text('« ${course.name} » supprimé')),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    // Après une suppression, le cours n'existe plus mais l'écran est encore
-    // affiché pendant son animation de sortie : on garde l'ancienne version.
-    final course = ref.watch(courseByIdProvider(widget.courseId));
-    if (course != null) _course = course;
+    final course = ref.watch(courseByIdProvider(widget.courseId)) ?? _lastKnown;
+    if (course == null) return const Scaffold();
+    _lastKnown = course;
 
-    final colors = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final border = isDark ? AppColors.borderDark : AppColors.borderLight;
-    final hardColor = isDark
-        ? AppColors.ratingHardDark
-        : AppColors.ratingHardLight;
-    final reversedAttempts = _course.attempts.reversed.toList();
+    final cards = course.flashcards;
+    final attempts = course.attempts;
 
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        elevation: 0,
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: IconButton(
-              tooltip: "Supprimer",
-              icon: PhosphorIcon(PhosphorIconsRegular.trash, color: hardColor),
-              onPressed: _confirmDelete,
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.screen,
+            AppSpacing.lg,
+            AppSpacing.screen,
+            AppSpacing.xxxl,
+          ),
+          children: [
+            Row(
+              children: [
+                BristolIconButton(
+                  icon: PhosphorIconsRegular.arrowLeft,
+                  tooltip: 'Retour',
+                  onPressed: () => Navigator.pop(context),
+                ),
+                const Spacer(),
+                BristolIconButton(
+                  icon: PhosphorIconsRegular.pencilSimple,
+                  tooltip: 'Renommer le cours',
+                  onPressed: () => _rename(course),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                BristolIconButton(
+                  icon: PhosphorIconsRegular.trash,
+                  tooltip: 'Supprimer le cours',
+                  foreground: context.colors.dangerText,
+                  onPressed: () => _delete(course),
+                ),
+              ],
             ),
+            const SizedBox(height: AppSpacing.xl),
+            _CourseHero(
+              course: course,
+              onReview: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => ReviewScreen(course: course),
+                ),
+              ),
+            ),
+            if (attempts.isNotEmpty) ...[
+              const _SectionTitle('Progression'),
+              _ScoreBars(attempts: attempts),
+              const SizedBox(height: AppSpacing.md),
+              _History(attempts: attempts),
+            ],
+            _SectionTitle('Les ${formatCount(cards.length, 'fiche')}'),
+            for (var i = 0; i < cards.length; i++)
+              FlashcardTile(card: cards[i], number: i + 1),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Score d'une session, entre 0 et 1.
+double _successRate(Attempt attempt) =>
+    attempt.results.isEmpty ? 0 : attempt.correctCount / attempt.results.length;
+
+/// La carte de couleur du cours : nom, chiffres et bouton « Réviser ».
+class _CourseHero extends StatelessWidget {
+  const _CourseHero({required this.course, required this.onReview});
+
+  final Course course;
+  final VoidCallback onReview;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = context.text;
+    const ink = BristolPalette.ink;
+    final attempts = course.attempts;
+
+    final status = attempts.isEmpty
+        ? 'Jamais révisé'
+        : 'Révisé ${formatDaysAgo(attempts.last.date)}';
+    final best = attempts.isEmpty
+        ? null
+        : attempts.map(_successRate).reduce((a, b) => a > b ? a : b);
+
+    return BristolCard(
+      color: courseColor(course.id),
+      radius: AppRadius.xl,
+      padding: const EdgeInsets.all(AppSpacing.xl),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          BristolChip.onFill(
+            label: formatCount(course.flashcards.length, 'fiche'),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Semantics(
+            header: true,
+            child: Text(
+              course.name,
+              style: text.headlineLarge?.copyWith(color: ink),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            status,
+            style: text.bodyMedium?.copyWith(
+              color: ink,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          if (best != null) ...[
+            const SizedBox(height: AppSpacing.lg),
+            Row(
+              children: [
+                Expanded(
+                  child: _HeroStat(
+                    value: '${attempts.length}',
+                    label: attempts.length > 1 ? 'sessions' : 'session',
+                  ),
+                ),
+                Expanded(
+                  child: _HeroStat(
+                    value: formatPercent(best),
+                    label: 'meilleur score',
+                  ),
+                ),
+              ],
+            ),
+          ],
+          const SizedBox(height: AppSpacing.xl),
+          BristolButton(
+            label: 'Réviser',
+            trailingIcon: PhosphorIconsRegular.arrowRight,
+            variant: BristolButtonVariant.ink,
+            expand: true,
+            onPressed: onReview,
           ),
         ],
       ),
-      body: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: _pagePadding,
-          vertical: 16,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            InkWell(
-              onTap: _showRenameDialog,
-              borderRadius: BorderRadius.circular(8),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
+    );
+  }
+}
+
+class _HeroStat extends StatelessWidget {
+  const _HeroStat({required this.value, required this.label});
+
+  final String value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    const ink = BristolPalette.ink;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(value, style: context.text.headlineMedium?.copyWith(color: ink)),
+        Text(label, style: context.text.labelMedium?.copyWith(color: ink)),
+      ],
+    );
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(
+        top: AppSpacing.xxl,
+        bottom: AppSpacing.md,
+      ),
+      child: Semantics(
+        header: true,
+        child: Text(label, style: context.text.titleLarge),
+      ),
+    );
+  }
+}
+
+/// Un petit graphique : une barre par session (les 8 dernières), de la
+/// plus ancienne à gauche à la plus récente à droite.
+class _ScoreBars extends StatelessWidget {
+  const _ScoreBars({required this.attempts});
+
+  final List<Attempt> attempts;
+
+  static const _maxBars = 8;
+  static const _chartHeight = 96.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final recent = attempts.length > _maxBars
+        ? attempts.sublist(attempts.length - _maxBars)
+        : attempts;
+    final rates = recent.map(_successRate).toList();
+
+    // Pour le lecteur d'écran, le graphique devient une phrase.
+    final description =
+        'Scores des dernières sessions : '
+        '${rates.map(formatPercent).join(', ')}';
+
+    return BristolCard(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      child: Semantics(
+        label: description,
+        child: ExcludeSemantics(
+          child: SizedBox(
+            height: _chartHeight + 24,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                for (var i = 0; i < rates.length; i++) ...[
+                  if (i > 0) const SizedBox(width: AppSpacing.sm),
                   Expanded(
-                    child: Text(
-                      _course.name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.screenTitle(colors.onSurface),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        // Le pourcentage s'affiche au-dessus de la dernière barre.
+                        if (i == rates.length - 1)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 4),
+                            child: Text(
+                              formatPercent(rates[i]),
+                              style: context.text.labelSmall,
+                            ),
+                          ),
+                        Container(
+                          // Une barre minimale reste visible même à 0 %.
+                          height: (rates[i] * _chartHeight)
+                              .clamp(6.0, _chartHeight)
+                              .toDouble(),
+                          decoration: BoxDecoration(
+                            color: c.accent,
+                            borderRadius: BorderRadius.circular(AppRadius.sm),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: PhosphorIcon(
-                      PhosphorIconsRegular.pencilSimple,
-                      size: 18,
-                      color: colors.onSurface.withValues(alpha: 0.5),
+                ],
+                // Les barres restent fines quand il y a peu de sessions.
+                for (var i = rates.length; i < _maxBars; i++) ...[
+                  const SizedBox(width: AppSpacing.sm),
+                  const Expanded(child: SizedBox()),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// La liste des sessions, la plus récente en haut.
+class _History extends StatelessWidget {
+  const _History({required this.attempts});
+
+  final List<Attempt> attempts;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final text = context.text;
+    final newestFirst = attempts.reversed.toList();
+
+    return BristolCard(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+      child: Column(
+        children: [
+          for (var i = 0; i < newestFirst.length; i++) ...[
+            if (i > 0) Divider(height: 1, color: c.border),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          formatShortDate(newestFirst[i].date),
+                          style: text.titleSmall,
+                        ),
+                        Text(
+                          formatTime(newestFirst[i].date),
+                          style: text.bodySmall,
+                        ),
+                      ],
                     ),
+                  ),
+                  BristolChip(
+                    label:
+                        '${newestFirst[i].correctCount}/'
+                        '${newestFirst[i].results.length} · '
+                        '${formatPercent(_successRate(newestFirst[i]))}',
+                    background: c.surfaceMuted,
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 24),
-            if (reversedAttempts.isNotEmpty) ...[
-              Text(
-                "Historique",
-                style: AppTextStyles.caption(
-                  colors.onSurface.withValues(alpha: 0.6),
-                ),
-              ),
-              const SizedBox(height: 8),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxHeight: 160),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: colors.surface,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: border),
-                  ),
-                  child: SingleChildScrollView(
-                    child: Column(
-                      children: [
-                        for (int i = 0; i < reversedAttempts.length; i++) ...[
-                          if (i > 0) Divider(height: 1, color: border),
-                          _AttemptRow(
-                            attempt: reversedAttempts[i],
-                            isDark: isDark,
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 24),
-            ],
-            Expanded(
-              child: ListView.separated(
-                padding: const EdgeInsets.only(bottom: 72),
-                itemCount: _course.flashcards.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 12),
-                itemBuilder: (context, index) => _ConsultCard(
-                  card: _course.flashcards[index],
-                  isDark: isDark,
-                ),
-              ),
-            ),
           ],
-        ),
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: colors.primary,
-        onPressed: () => Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => ReviewScreen(course: _course),
-          ),
-        ),
-        icon: PhosphorIcon(
-          PhosphorIconsRegular.arrowClockwise,
-          color: colors.onPrimary,
-          size: 18,
-        ),
-        label: Text(
-          "Réviser",
-          style: AppTextStyles.buttonLabel(colors.onPrimary),
-        ),
-      ),
-    );
-  }
-
-  void _showRenameDialog() {
-    final controller = TextEditingController(text: _course.name);
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text("Renommer le cours"),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          maxLength: 40,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text("Annuler"),
-          ),
-          TextButton(
-            onPressed: () {
-              final newName = controller.text.trim();
-              if (newName.isNotEmpty) {
-                ref.read(coursesProvider.notifier).rename(_course.id, newName);
-              }
-              Navigator.pop(context);
-            },
-            child: const Text("Enregistrer"),
-          ),
         ],
       ),
     );
   }
-
-  void _confirmDelete() {
-    final hardColor = Theme.of(context).brightness == Brightness.dark
-        ? AppColors.ratingHardDark
-        : AppColors.ratingHardLight;
-
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (context) {
-        final colors = Theme.of(context).colorScheme;
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  "Supprimer ce cours ?",
-                  style: AppTextStyles.sectionTitle(colors.onSurface),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  "« ${_course.name} » et tout son historique seront définitivement supprimés.",
-                  style: AppTextStyles.body(
-                    colors.onSurface.withValues(alpha: 0.7),
-                  ),
-                ),
-                const SizedBox(height: 24),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: hardColor,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                    onPressed: () {
-                      ref.read(coursesProvider.notifier).delete(_course.id);
-                      Navigator.pop(context);
-                      Navigator.pop(context);
-                    },
-                    child: Text(
-                      "Supprimer",
-                      style: AppTextStyles.buttonLabel(Colors.white),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                SizedBox(
-                  width: double.infinity,
-                  child: TextButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: Text(
-                      "Annuler",
-                      style: AppTextStyles.buttonLabel(colors.onSurface),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
 }
 
-class _AttemptRow extends StatelessWidget {
-  final Attempt attempt;
-  final bool isDark;
+/// Feuille du bas pour renommer le cours. Renvoie le nouveau nom, ou
+/// `null` si on annule.
+class _RenameSheet extends StatefulWidget {
+  const _RenameSheet({required this.initialName});
 
-  const _AttemptRow({required this.attempt, required this.isDark});
+  final String initialName;
+
+  @override
+  State<_RenameSheet> createState() => _RenameSheetState();
+}
+
+class _RenameSheetState extends State<_RenameSheet> {
+  late final _controller = TextEditingController(text: widget.initialName);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _save() => Navigator.pop(context, _controller.text.trim());
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final scoreColor = isDark ? AppColors.accentDark : AppColors.accentLight;
-    final percentage = attempt.results.isEmpty
-        ? 0
-        : (attempt.correctCount / attempt.results.length * 100).round();
-
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+      // Laisse la place au clavier sous la feuille.
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.xxl,
+            0,
+            AppSpacing.xxl,
+            AppSpacing.xxl,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                _formatDate(attempt.date),
-                style: AppTextStyles.body(colors.onSurface),
+              Text('Renommer le cours', style: context.text.headlineSmall),
+              const SizedBox(height: AppSpacing.lg),
+              BristolTextField(
+                controller: _controller,
+                maxLength: 40,
+                autofocus: true,
+                onSubmitted: (_) => _save(),
               ),
-              const SizedBox(height: 2),
-              Text(
-                _formatTime(attempt.date),
-                style: AppTextStyles.caption(
-                  colors.onSurface.withValues(alpha: 0.5),
-                ),
+              const SizedBox(height: AppSpacing.lg),
+              BristolButton(
+                label: 'Enregistrer',
+                expand: true,
+                onPressed: _save,
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              BristolButton(
+                label: 'Annuler',
+                variant: BristolButtonVariant.neutral,
+                expand: true,
+                onPressed: () => Navigator.pop(context),
               ),
             ],
           ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: scoreColor.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Text(
-              "${attempt.correctCount}/${attempt.results.length} ($percentage %)",
-              style: AppTextStyles.caption(scoreColor),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  String _formatDate(DateTime date) {
-    const months = [
-      "jan.",
-      "fév.",
-      "mars",
-      "avr.",
-      "mai",
-      "juin",
-      "juil.",
-      "août",
-      "sept.",
-      "oct.",
-      "nov.",
-      "déc.",
-    ];
-    return "${date.day} ${months[date.month - 1]}";
-  }
-
-  String _formatTime(DateTime date) {
-    final hour = date.hour.toString().padLeft(2, '0');
-    final minute = date.minute.toString().padLeft(2, '0');
-    return "${hour}h$minute";
-  }
-}
-
-class _ConsultCard extends StatefulWidget {
-  final Flashcard card;
-  final bool isDark;
-
-  const _ConsultCard({required this.card, required this.isDark});
-
-  @override
-  State<_ConsultCard> createState() => _ConsultCardState();
-}
-
-class _ConsultCardState extends State<_ConsultCard> {
-  bool _expanded = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final border = widget.isDark ? AppColors.borderDark : AppColors.borderLight;
-
-    return GestureDetector(
-      onTap: () => setState(() => _expanded = !_expanded),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: colors.surface,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: border),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    widget.card.question,
-                    style: AppTextStyles.sectionTitle(colors.onSurface),
-                  ),
-                ),
-                PhosphorIcon(
-                  _expanded
-                      ? PhosphorIconsRegular.caretUp
-                      : PhosphorIconsRegular.caretDown,
-                  color: colors.onSurface.withValues(alpha: 0.4),
-                  size: 16,
-                ),
-              ],
-            ),
-            AnimatedCrossFade(
-              duration: const Duration(milliseconds: 200),
-              crossFadeState: _expanded
-                  ? CrossFadeState.showSecond
-                  : CrossFadeState.showFirst,
-              firstChild: const SizedBox(width: double.infinity),
-              secondChild: Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Divider(height: 1, color: border),
-                    const SizedBox(height: 12),
-                    Text(
-                      "Réponse",
-                      style: AppTextStyles.caption(
-                        colors.onSurface.withValues(alpha: 0.5),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      widget.card.answer,
-                      style: AppTextStyles.body(
-                        colors.onSurface.withValues(alpha: 0.8),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
         ),
       ),
     );

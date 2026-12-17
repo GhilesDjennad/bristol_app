@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../models/course.dart';
-import '../models/flashcard.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_dimens.dart';
 import '../theme/theme_context.dart';
@@ -11,6 +10,7 @@ import '../widgets/bristol_button.dart';
 import '../widgets/bristol_card.dart';
 import '../widgets/bristol_chip.dart';
 import '../widgets/bristol_icon_button.dart';
+import '../widgets/flashcard_tile.dart';
 import 'review_screen.dart';
 
 /// Résultats d'une session : le score, puis les cartes à revoir et les
@@ -73,12 +73,12 @@ class ResultsScreen extends StatelessWidget {
                   if (missed.isNotEmpty) ...[
                     _SectionTitle(label: 'À revoir', count: missed.length),
                     for (final card in missed)
-                      _ResultTile(card: card, knew: false),
+                      FlashcardTile(card: card, knew: false),
                   ],
                   if (known.isNotEmpty) ...[
                     _SectionTitle(label: 'Je savais', count: known.length),
                     for (final card in known)
-                      _ResultTile(card: card, knew: true),
+                      FlashcardTile(card: card, knew: true),
                   ],
                 ],
               ),
@@ -214,97 +214,6 @@ class _SectionTitle extends StatelessWidget {
       child: Semantics(
         header: true,
         child: Text('$label · $count', style: context.text.titleLarge),
-      ),
-    );
-  }
-}
-
-/// Une carte de la session : la question, et la réponse quand on la déplie.
-class _ResultTile extends StatefulWidget {
-  const _ResultTile({required this.card, required this.knew});
-
-  final Flashcard card;
-  final bool knew;
-
-  @override
-  State<_ResultTile> createState() => _ResultTileState();
-}
-
-class _ResultTileState extends State<_ResultTile> {
-  bool _expanded = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    final text = context.text;
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-      child: BristolCard(
-        onPressed: () => setState(() => _expanded = !_expanded),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 28,
-                  height: 28,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: widget.knew
-                        ? BristolPalette.lime
-                        : BristolPalette.coral,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    widget.knew
-                        ? PhosphorIconsRegular.check
-                        : PhosphorIconsRegular.x,
-                    size: 16,
-                    color: BristolPalette.ink,
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: Text(widget.card.question, style: text.titleSmall),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                AnimatedRotation(
-                  turns: _expanded ? 0.5 : 0,
-                  duration: AppMotion.short,
-                  child: Icon(
-                    PhosphorIconsRegular.caretDown,
-                    size: 18,
-                    color: c.textSecondary,
-                  ),
-                ),
-              ],
-            ),
-            // AnimatedSize : la carte s'agrandit en douceur pour montrer
-            // la réponse, au lieu de sauter.
-            AnimatedSize(
-              duration: AppMotion.short,
-              curve: AppMotion.standard,
-              alignment: Alignment.topCenter,
-              child: _expanded
-                  ? Padding(
-                      padding: const EdgeInsets.only(
-                        top: AppSpacing.md,
-                        left: 40,
-                      ),
-                      child: Text(
-                        widget.card.answer,
-                        style: text.bodyMedium?.copyWith(
-                          color: c.textSecondary,
-                        ),
-                      ),
-                    )
-                  : const SizedBox(width: double.infinity),
-            ),
-          ],
-        ),
       ),
     );
   }

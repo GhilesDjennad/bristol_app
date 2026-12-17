@@ -32,3 +32,30 @@ String formatFileSize(int bytes) {
   final mega = (bytes / (kilo * kilo)).toStringAsFixed(1).replaceAll('.', ',');
   return '$mega\u00A0Mo';
 }
+
+const _months = [
+  'janv.',
+  'févr.',
+  'mars',
+  'avr.',
+  'mai',
+  'juin',
+  'juil.',
+  'août',
+  'sept.',
+  'oct.',
+  'nov.',
+  'déc.',
+];
+
+/// « 17 déc. », avec l'année seulement si ce n'est pas l'année en cours.
+String formatShortDate(DateTime date) {
+  final dayMonth = '${date.day}\u00A0${_months[date.month - 1]}';
+  return date.year == DateTime.now().year ? dayMonth : '$dayMonth ${date.year}';
+}
+
+/// « 14h05 ».
+String formatTime(DateTime date) {
+  final minutes = date.minute.toString().padLeft(2, '0');
+  return '${date.hour}h$minutes';
+}
