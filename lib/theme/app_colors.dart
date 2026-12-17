@@ -177,25 +177,3 @@ class BristolColors extends ThemeExtension<BristolColors> {
     );
   }
 }
-
-/// Anciens noms de couleurs, gardés uniquement pour que les écrans actuels
-/// compilent pendant la refonte. On supprimera cette classe quand tous les
-/// écrans utiliseront [BristolColors].
-abstract final class AppColors {
-  static const backgroundLight = BristolPalette.lightBackground;
-  static const backgroundDark = BristolPalette.darkBackground;
-  static const surfaceLight = BristolPalette.lightSurface;
-  static const surfaceDark = BristolPalette.darkSurface;
-  static const textPrimaryLight = BristolPalette.lightTextPrimary;
-  static const textPrimaryDark = BristolPalette.darkTextPrimary;
-  static const textSecondaryLight = BristolPalette.lightTextSecondary;
-  static const textSecondaryDark = BristolPalette.darkTextSecondary;
-  static const accentLight = BristolPalette.ink;
-  static const accentDark = BristolPalette.lime;
-  static const borderLight = BristolPalette.lightBorder;
-  static const borderDark = BristolPalette.darkBorder;
-  static const ratingEasyLight = BristolPalette.lightSuccessText;
-  static const ratingEasyDark = BristolPalette.lime;
-  static const ratingHardLight = BristolPalette.lightDangerText;
-  static const ratingHardDark = BristolPalette.coral;
-}

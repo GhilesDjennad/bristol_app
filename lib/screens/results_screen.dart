@@ -11,6 +11,7 @@ import '../widgets/bristol_card.dart';
 import '../widgets/bristol_chip.dart';
 import '../widgets/bristol_icon_button.dart';
 import '../widgets/flashcard_tile.dart';
+import '../widgets/section_title.dart';
 import 'review_screen.dart';
 
 /// Résultats d'une session : le score, puis les cartes à revoir et les
@@ -71,12 +72,12 @@ class ResultsScreen extends StatelessWidget {
                   const SizedBox(height: AppSpacing.xl),
                   _ScoreCard(correct: known.length, total: cards.length),
                   if (missed.isNotEmpty) ...[
-                    _SectionTitle(label: 'À revoir', count: missed.length),
+                    SectionTitle('À revoir · ${missed.length}'),
                     for (final card in missed)
                       FlashcardTile(card: card, knew: false),
                   ],
                   if (known.isNotEmpty) ...[
-                    _SectionTitle(label: 'Je savais', count: known.length),
+                    SectionTitle('Je savais · ${known.length}'),
                     for (final card in known)
                       FlashcardTile(card: card, knew: true),
                   ],
@@ -193,27 +194,6 @@ class _ScoreCard extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle({required this.label, required this.count});
-
-  final String label;
-  final int count;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(
-        top: AppSpacing.xxl,
-        bottom: AppSpacing.md,
-      ),
-      child: Semantics(
-        header: true,
-        child: Text('$label · $count', style: context.text.titleLarge),
       ),
     );
   }

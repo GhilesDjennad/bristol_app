@@ -16,6 +16,7 @@ import '../widgets/bristol_icon_button.dart';
 import '../widgets/bristol_text_field.dart';
 import '../widgets/confirm_sheet.dart';
 import '../widgets/flashcard_tile.dart';
+import '../widgets/section_title.dart';
 import 'review_screen.dart';
 
 /// Fiche d'un cours : sa carte de couleur avec le bouton « Réviser », la
@@ -119,12 +120,12 @@ class _ConsultationScreenState extends ConsumerState<ConsultationScreen> {
               ),
             ),
             if (attempts.isNotEmpty) ...[
-              const _SectionTitle('Progression'),
+              const SectionTitle('Progression'),
               _ScoreBars(attempts: attempts),
               const SizedBox(height: AppSpacing.md),
               _History(attempts: attempts),
             ],
-            _SectionTitle('Les ${formatCount(cards.length, 'fiche')}'),
+            SectionTitle('Les ${formatCount(cards.length, 'fiche')}'),
             for (var i = 0; i < cards.length; i++)
               FlashcardTile(card: cards[i], number: i + 1),
           ],
@@ -233,26 +234,6 @@ class _HeroStat extends StatelessWidget {
         Text(value, style: context.text.headlineMedium?.copyWith(color: ink)),
         Text(label, style: context.text.labelMedium?.copyWith(color: ink)),
       ],
-    );
-  }
-}
-
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle(this.label);
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(
-        top: AppSpacing.xxl,
-        bottom: AppSpacing.md,
-      ),
-      child: Semantics(
-        header: true,
-        child: Text(label, style: context.text.titleLarge),
-      ),
     );
   }
 }

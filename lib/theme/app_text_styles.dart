@@ -61,29 +61,3 @@ abstract final class BristolTypography {
     );
   }
 }
-
-/// Anciens styles, gardés uniquement pour que les écrans actuels compilent
-/// pendant la refonte. On supprimera cette classe quand tous les écrans
-/// utiliseront le TextTheme.
-abstract final class AppTextStyles {
-  static TextStyle flashcardFront(Color color) =>
-      BristolTypography._heading(26, height: 1.2).copyWith(color: color);
-
-  static TextStyle screenTitle(Color color) =>
-      BristolTypography._heading(24).copyWith(color: color);
-
-  static TextStyle sectionTitle(Color color) =>
-      BristolTypography._heading(18, height: 1.15).copyWith(color: color);
-
-  static TextStyle body(Color color) =>
-      BristolTypography._text(15, FontWeight.w400).copyWith(color: color);
-
-  static TextStyle caption(Color color) =>
-      BristolTypography._text(13, FontWeight.w500).copyWith(color: color);
-
-  static TextStyle buttonLabel(Color color) => BristolTypography._text(
-    15,
-    FontWeight.w700,
-    height: 1.2,
-  ).copyWith(color: color);
-}
