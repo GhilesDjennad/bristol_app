@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
+import '../providers/theme_provider.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_dimens.dart';
 import '../theme/theme_context.dart';
@@ -8,6 +10,9 @@ import '../widgets/bristol_button.dart';
 import '../widgets/bristol_card.dart';
 import '../widgets/bristol_chip.dart';
 import '../widgets/bristol_icon_button.dart';
+import '../widgets/bristol_progress_bar.dart';
+import '../widgets/bristol_segmented_control.dart';
+import '../widgets/confirm_sheet.dart';
 
 /// Écran de développement : montre tous les composants communs, pour les
 /// vérifier en clair et en sombre. Accessible depuis Paramètres, en debug
@@ -42,6 +47,8 @@ class ComponentGalleryScreen extends StatelessWidget {
                 Text('Composants', style: text.headlineMedium),
               ],
             ),
+            const SizedBox(height: AppSpacing.xl),
+            const _ThemeModeSwitcher(),
             _Section(
               title: 'Boutons',
               children: [
@@ -144,6 +151,38 @@ class ComponentGalleryScreen extends StatelessWidget {
                 ),
               ],
             ),
+            const _Section(
+              title: 'Progression et sélecteur',
+              children: [_ProgressDemo()],
+            ),
+            _Section(
+              title: 'Confirmation',
+              children: [
+                BristolButton(
+                  label: 'Supprimer ce cours',
+                  icon: PhosphorIconsRegular.trash,
+                  variant: BristolButtonVariant.neutral,
+                  expand: true,
+                  onPressed: () async {
+                    final confirmed = await showConfirmSheet(
+                      context,
+                      title: 'Supprimer ce cours ?',
+                      message: '« Photosynthèse » et tout son historique seront définitivement supprimés.',
+                      confirmLabel: 'Supprimer',
+                      destructive: true,
+                    );
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          confirmed ? 'Supprimé (pour de faux)' : 'Annulé',
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
             _Section(
               title: 'Cartes',
               children: [
@@ -212,6 +251,71 @@ class _Section extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+/// Bascule clair / sombre / système directement dans la galerie.
+/// Elle lit et modifie le même provider que l'écran Paramètres.
+class _ThemeModeSwitcher extends ConsumerWidget {
+  const _ThemeModeSwitcher();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final mode = ref.watch(themeModeProvider);
+
+    return BristolSegmentedControl<ThemeMode>(
+      selected: mode,
+      onChanged: (value) => ref.read(themeModeProvider.notifier).setMode(value),
+      segments: [
+        BristolSegment(
+          value: ThemeMode.light,
+          label: 'Clair',
+          icon: PhosphorIconsRegular.sun,
+        ),
+        BristolSegment(
+          value: ThemeMode.dark,
+          label: 'Sombre',
+          icon: PhosphorIconsRegular.moon,
+        ),
+        BristolSegment(
+          value: ThemeMode.system,
+          label: 'Système',
+          icon: PhosphorIconsRegular.circleHalf,
+        ),
+      ],
+    );
+  }
+}
+
+/// Démo : le sélecteur pilote la barre, pour voir son animation.
+class _ProgressDemo extends StatefulWidget {
+  const _ProgressDemo();
+
+  @override
+  State<_ProgressDemo> createState() => _ProgressDemoState();
+}
+
+class _ProgressDemoState extends State<_ProgressDemo> {
+  double _progress = 0.29;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        BristolProgressBar(value: _progress, semanticLabel: 'Progression'),
+        const SizedBox(height: AppSpacing.lg),
+        BristolSegmentedControl<double>(
+          selected: _progress,
+          onChanged: (value) => setState(() => _progress = value),
+          segments: const [
+            BristolSegment(value: 0.29, label: '7 / 24'),
+            BristolSegment(value: 0.5, label: '12 / 24'),
+            BristolSegment(value: 1.0, label: '24 / 24'),
+          ],
+        ),
+      ],
     );
   }
 }
