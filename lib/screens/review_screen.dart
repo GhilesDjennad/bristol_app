@@ -1,33 +1,31 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../models/course.dart';
 import '../models/flashcard.dart';
+import '../providers/courses_provider.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
 import '../widgets/progress_dots.dart';
 
 const _pagePadding = 24.0;
 
-class ReviewScreen extends StatefulWidget {
-  final List<Flashcard> flashcards;
+class ReviewScreen extends ConsumerStatefulWidget {
   final Course course;
-  final void Function(Course, Attempt) onFinished;
 
-  const ReviewScreen({
-    super.key,
-    required this.flashcards,
-    required this.course,
-    required this.onFinished,
-  });
+  const ReviewScreen({super.key, required this.course});
+
+  /// Raccourci : les cartes du cours révisé.
+  List<Flashcard> get flashcards => course.flashcards;
 
   @override
-  State<ReviewScreen> createState() => _ReviewScreenState();
+  ConsumerState<ReviewScreen> createState() => _ReviewScreenState();
 }
 
-class _ReviewScreenState extends State<ReviewScreen>
+class _ReviewScreenState extends ConsumerState<ReviewScreen>
     with TickerProviderStateMixin {
   static const _threshold = 100.0;
 
@@ -98,10 +96,12 @@ class _ReviewScreenState extends State<ReviewScreen>
       _flipController.reset();
 
       if (_currentIndex >= widget.flashcards.length) {
-        widget.onFinished(
-          widget.course,
-          Attempt(date: DateTime.now(), results: List<bool>.from(_results)),
-        );
+        ref
+            .read(coursesProvider.notifier)
+            .recordAttempt(
+              widget.course.id,
+              Attempt(date: DateTime.now(), results: List<bool>.from(_results)),
+            );
       }
     });
   }
@@ -153,7 +153,7 @@ class _ReviewScreenState extends State<ReviewScreen>
                 Expanded(
                   child: ListView.separated(
                     itemCount: widget.flashcards.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 12),
+                    separatorBuilder: (_, _) => const SizedBox(height: 12),
                     itemBuilder: (context, index) => _ResultCard(
                       card: widget.flashcards[index],
                       wasCorrect: _results[index],

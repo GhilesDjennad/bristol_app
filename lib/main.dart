@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'models/course.dart';
 import 'providers/theme_provider.dart';
 import 'screens/home_screen.dart';
 import 'theme/app_theme.dart';
@@ -10,58 +9,13 @@ void main() {
   runApp(const ProviderScope(child: MyApp()));
 }
 
-class MyApp extends ConsumerStatefulWidget {
+/// Racine de l'app : elle ne gère plus que le thème. Les cours vivent dans
+/// `coursesProvider`, et chaque écran va les chercher lui-même.
+class MyApp extends ConsumerWidget {
   const MyApp({super.key});
 
   @override
-  ConsumerState<MyApp> createState() => _MyAppState();
-}
-
-class _MyAppState extends ConsumerState<MyApp> {
-  final List<Course> _courses = [];
-
-  void _addCourse(Course course) {
-    setState(() => _courses.add(course));
-  }
-
-  void _recordAttempt(Course course, Attempt attempt) {
-    setState(() {
-      final index = _courses.indexWhere((c) => c.id == course.id);
-      if (index != -1) {
-        _courses[index] = Course(
-          id: course.id,
-          name: _courses[index].name,
-          flashcards: _courses[index].flashcards,
-          attempts: [..._courses[index].attempts, attempt],
-        );
-      }
-    });
-  }
-
-  void _renameCourse(Course course, String newName) {
-    setState(() {
-      final index = _courses.indexWhere((c) => c.id == course.id);
-      if (index != -1) {
-        _courses[index] = Course(
-          id: course.id,
-          name: newName,
-          flashcards: _courses[index].flashcards,
-          attempts: _courses[index].attempts,
-        );
-      }
-    });
-  }
-
-  void _deleteCourse(Course course) {
-    setState(() => _courses.removeWhere((c) => c.id == course.id));
-  }
-
-  void _resetData() {
-    setState(() => _courses.clear());
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final themeMode = ref.watch(themeModeProvider);
 
     return MaterialApp(
@@ -70,14 +24,7 @@ class _MyAppState extends ConsumerState<MyApp> {
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       themeMode: themeMode,
-      home: HomeScreen(
-        courses: _courses,
-        onAddCourse: _addCourse,
-        onRecordAttempt: _recordAttempt,
-        onRenameCourse: _renameCourse,
-        onDeleteCourse: _deleteCourse,
-        onResetData: _resetData,
-      ),
+      home: const HomeScreen(),
     );
   }
 }

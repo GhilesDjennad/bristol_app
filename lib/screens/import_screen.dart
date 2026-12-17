@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
-import '../models/course.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
 import 'loading_screen.dart';
@@ -9,14 +8,7 @@ import 'loading_screen.dart';
 const _pagePadding = 24.0;
 
 class ImportScreen extends StatefulWidget {
-  final void Function(Course) onAddCourse;
-  final void Function(Course, Attempt) onRecordAttempt;
-
-  const ImportScreen({
-    super.key,
-    required this.onAddCourse,
-    required this.onRecordAttempt,
-  });
+  const ImportScreen({super.key});
 
   @override
   State<ImportScreen> createState() => _ImportScreenState();
@@ -53,12 +45,8 @@ class _ImportScreenState extends State<ImportScreen> {
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(
-        builder: (context) => LoadingScreen(
-          courseName: name,
-          cardCount: _cardCount.round(),
-          onAddCourse: widget.onAddCourse,
-          onRecordAttempt: widget.onRecordAttempt,
-        ),
+        builder: (context) =>
+            LoadingScreen(courseName: name, cardCount: _cardCount.round()),
       ),
     );
   }

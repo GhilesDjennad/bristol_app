@@ -22,4 +22,19 @@ class Course {
     required this.flashcards,
     this.attempts = const [],
   });
+
+  /// Copie du cours avec certains champs changés : on ne modifie jamais
+  /// un cours existant, on en crée une nouvelle version.
+  Course copyWith({
+    String? name,
+    List<Flashcard>? flashcards,
+    List<Attempt>? attempts,
+  }) {
+    return Course(
+      id: id,
+      name: name ?? this.name,
+      flashcards: flashcards ?? this.flashcards,
+      attempts: attempts ?? this.attempts,
+    );
+  }
 }

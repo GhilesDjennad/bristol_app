@@ -1,33 +1,31 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../models/course.dart';
 import '../models/flashcard.dart';
+import '../providers/courses_provider.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
 import 'review_screen.dart';
 
-class LoadingScreen extends StatefulWidget {
+class LoadingScreen extends ConsumerStatefulWidget {
   final String courseName;
   final int cardCount;
-  final void Function(Course) onAddCourse;
-  final void Function(Course, Attempt) onRecordAttempt;
 
   const LoadingScreen({
     super.key,
     required this.courseName,
     required this.cardCount,
-    required this.onAddCourse,
-    required this.onRecordAttempt,
   });
 
   @override
-  State<LoadingScreen> createState() => _LoadingScreenState();
+  ConsumerState<LoadingScreen> createState() => _LoadingScreenState();
 }
 
-class _LoadingScreenState extends State<LoadingScreen>
+class _LoadingScreenState extends ConsumerState<LoadingScreen>
     with TickerProviderStateMixin {
   static const _totalDuration = Duration(milliseconds: 2200);
   static const _messages = [
@@ -78,17 +76,11 @@ class _LoadingScreenState extends State<LoadingScreen>
           ),
         ),
       );
-      widget.onAddCourse(course);
+      ref.read(coursesProvider.notifier).add(course);
 
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(
-          builder: (context) => ReviewScreen(
-            flashcards: course.flashcards,
-            course: course,
-            onFinished: widget.onRecordAttempt,
-          ),
-        ),
+        MaterialPageRoute(builder: (context) => ReviewScreen(course: course)),
       );
     });
   }

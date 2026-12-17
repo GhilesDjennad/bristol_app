@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../models/course.dart';
+import '../providers/courses_provider.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
 import 'consultation_screen.dart';
@@ -10,26 +12,12 @@ import 'settings_screen.dart';
 
 const _pagePadding = 24.0;
 
-class HomeScreen extends StatelessWidget {
-  final List<Course> courses;
-  final void Function(Course) onAddCourse;
-  final void Function(Course, Attempt) onRecordAttempt;
-  final void Function(Course, String) onRenameCourse;
-  final void Function(Course) onDeleteCourse;
-  final VoidCallback onResetData;
-
-  const HomeScreen({
-    super.key,
-    required this.courses,
-    required this.onAddCourse,
-    required this.onRecordAttempt,
-    required this.onRenameCourse,
-    required this.onDeleteCourse,
-    required this.onResetData,
-  });
+class HomeScreen extends ConsumerWidget {
+  const HomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final courses = ref.watch(coursesProvider);
     final colors = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
@@ -53,10 +41,7 @@ class HomeScreen extends StatelessWidget {
               ),
               onPressed: () => Navigator.push(
                 context,
-                MaterialPageRoute(
-                  builder: (context) =>
-                      SettingsScreen(onResetData: onResetData),
-                ),
+                MaterialPageRoute(builder: (context) => const SettingsScreen()),
               ),
             ),
           ),
@@ -96,7 +81,7 @@ class HomeScreen extends StatelessWidget {
               )
             : ListView.separated(
                 itemCount: courses.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 12),
+                separatorBuilder: (_, _) => const SizedBox(height: 12),
                 itemBuilder: (context, index) {
                   final course = courses[index];
                   return _CourseCard(
@@ -105,12 +90,8 @@ class HomeScreen extends StatelessWidget {
                     onTap: () => Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (context) => ConsultationScreen(
-                          course: course,
-                          onFinished: onRecordAttempt,
-                          onRenameCourse: onRenameCourse,
-                          onDeleteCourse: onDeleteCourse,
-                        ),
+                        builder: (context) =>
+                            ConsultationScreen(courseId: course.id),
                       ),
                     ),
                   );
@@ -121,12 +102,7 @@ class HomeScreen extends StatelessWidget {
         backgroundColor: colors.primary,
         onPressed: () => Navigator.push(
           context,
-          MaterialPageRoute(
-            builder: (context) => ImportScreen(
-              onAddCourse: onAddCourse,
-              onRecordAttempt: onRecordAttempt,
-            ),
-          ),
+          MaterialPageRoute(builder: (context) => const ImportScreen()),
         ),
         child: PhosphorIcon(
           PhosphorIconsRegular.plus,
