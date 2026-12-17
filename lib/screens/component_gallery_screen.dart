@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
+import '../dev/demo_courses.dart';
+import '../providers/courses_provider.dart';
 import '../providers/theme_provider.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_dimens.dart';
@@ -49,6 +51,8 @@ class ComponentGalleryScreen extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.xl),
             const _ThemeModeSwitcher(),
+            const SizedBox(height: AppSpacing.md),
+            const _DemoDataButton(),
             _Section(
               title: 'Boutons',
               children: [
@@ -316,6 +320,30 @@ class _ProgressDemoState extends State<_ProgressDemo> {
           ],
         ),
       ],
+    );
+  }
+}
+
+/// Ajoute 4 cours fictifs, avec un historique, pour tester les écrans.
+class _DemoDataButton extends ConsumerWidget {
+  const _DemoDataButton();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return BristolButton(
+      label: 'Ajouter des cours de démo',
+      icon: PhosphorIconsRegular.plus,
+      variant: BristolButtonVariant.neutral,
+      expand: true,
+      onPressed: () {
+        final notifier = ref.read(coursesProvider.notifier);
+        for (final course in buildDemoCourses()) {
+          notifier.add(course);
+        }
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('4 cours de démo ajoutés')),
+        );
+      },
     );
   }
 }

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
+import '../providers/courses_provider.dart';
 import '../providers/theme_provider.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
@@ -12,9 +13,7 @@ import 'component_gallery_screen.dart';
 const _pagePadding = 24.0;
 
 class SettingsScreen extends ConsumerWidget {
-  final VoidCallback onResetData;
-
-  const SettingsScreen({super.key, required this.onResetData});
+  const SettingsScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -52,7 +51,7 @@ class SettingsScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 8),
           InkWell(
-            onTap: () => _confirmReset(context),
+            onTap: () => _confirmReset(context, ref),
             borderRadius: BorderRadius.circular(12),
             child: Container(
               padding: const EdgeInsets.all(16),
@@ -182,7 +181,7 @@ class SettingsScreen extends ConsumerWidget {
     );
   }
 
-  void _confirmReset(BuildContext context) {
+  void _confirmReset(BuildContext context, WidgetRef ref) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final hardColor = isDark
         ? AppColors.ratingHardDark
@@ -226,7 +225,7 @@ class SettingsScreen extends ConsumerWidget {
                       ),
                     ),
                     onPressed: () {
-                      onResetData();
+                      ref.read(coursesProvider.notifier).reset();
                       Navigator.pop(context);
                     },
                     child: Text(

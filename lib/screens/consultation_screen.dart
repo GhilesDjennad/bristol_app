@@ -1,37 +1,37 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../models/course.dart';
 import '../models/flashcard.dart';
+import '../providers/courses_provider.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
 import 'review_screen.dart';
 
 const _pagePadding = 24.0;
 
-class ConsultationScreen extends StatefulWidget {
-  final Course course;
-  final void Function(Course, Attempt) onFinished;
-  final void Function(Course, String) onRenameCourse;
-  final void Function(Course) onDeleteCourse;
+class ConsultationScreen extends ConsumerStatefulWidget {
+  final String courseId;
 
-  const ConsultationScreen({
-    super.key,
-    required this.course,
-    required this.onFinished,
-    required this.onRenameCourse,
-    required this.onDeleteCourse,
-  });
+  const ConsultationScreen({super.key, required this.courseId});
 
   @override
-  State<ConsultationScreen> createState() => _ConsultationScreenState();
+  ConsumerState<ConsultationScreen> createState() => _ConsultationScreenState();
 }
 
-class _ConsultationScreenState extends State<ConsultationScreen> {
-  late Course _course = widget.course;
+class _ConsultationScreenState extends ConsumerState<ConsultationScreen> {
+  /// Dernière version connue du cours. Temporaire : l'écran sera réécrit
+  /// à la partie 9.
+  late Course _course;
 
   @override
   Widget build(BuildContext context) {
+    // Après une suppression, le cours n'existe plus mais l'écran est encore
+    // affiché pendant son animation de sortie : on garde l'ancienne version.
+    final course = ref.watch(courseByIdProvider(widget.courseId));
+    if (course != null) _course = course;
+
     final colors = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final border = isDark ? AppColors.borderDark : AppColors.borderLight;
@@ -127,7 +127,7 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
               child: ListView.separated(
                 padding: const EdgeInsets.only(bottom: 72),
                 itemCount: _course.flashcards.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 12),
+                separatorBuilder: (_, _) => const SizedBox(height: 12),
                 itemBuilder: (context, index) => _ConsultCard(
                   card: _course.flashcards[index],
                   isDark: isDark,
@@ -142,11 +142,7 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
         onPressed: () => Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (context) => ReviewScreen(
-              flashcards: _course.flashcards,
-              course: _course,
-              onFinished: widget.onFinished,
-            ),
+            builder: (context) => ReviewScreen(course: _course),
           ),
         ),
         icon: PhosphorIcon(
@@ -182,15 +178,7 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
             onPressed: () {
               final newName = controller.text.trim();
               if (newName.isNotEmpty) {
-                widget.onRenameCourse(_course, newName);
-                setState(() {
-                  _course = Course(
-                    id: _course.id,
-                    name: newName,
-                    flashcards: _course.flashcards,
-                    attempts: _course.attempts,
-                  );
-                });
+                ref.read(coursesProvider.notifier).rename(_course.id, newName);
               }
               Navigator.pop(context);
             },
@@ -244,7 +232,7 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
                       ),
                     ),
                     onPressed: () {
-                      widget.onDeleteCourse(_course);
+                      ref.read(coursesProvider.notifier).delete(_course.id);
                       Navigator.pop(context);
                       Navigator.pop(context);
                     },
