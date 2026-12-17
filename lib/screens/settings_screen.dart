@@ -4,128 +4,251 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../providers/courses_provider.dart';
-import '../providers/theme_provider.dart';
 import '../theme/app_colors.dart';
-import '../theme/app_text_styles.dart';
-import '../widgets/bristol_button.dart';
+import '../theme/app_dimens.dart';
+import '../theme/theme_context.dart';
+import '../utils/formatters.dart';
+import '../widgets/bristol_card.dart';
+import '../widgets/bristol_icon_button.dart';
+import '../widgets/confirm_sheet.dart';
+import '../widgets/theme_mode_selector.dart';
 import 'component_gallery_screen.dart';
 
-const _pagePadding = 24.0;
+/// Version affichée dans « À propos ». À garder en phase avec `version`
+/// dans pubspec.yaml.
+const _appVersion = '1.0.0';
 
+/// Paramètres : thème, données, et quelques mots sur l'app.
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
+  Future<void> _confirmReset(BuildContext context, WidgetRef ref) async {
+    final confirmed = await showConfirmSheet(
+      context,
+      title: 'Tout réinitialiser ?',
+      message:
+          'Tous vos cours et leur historique seront définitivement supprimés.',
+      confirmLabel: 'Tout supprimer',
+      destructive: true,
+    );
+    if (!confirmed || !context.mounted) return;
+
+    ref.read(coursesProvider.notifier).reset();
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Toutes les données ont été supprimées')),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final themeMode = ref.watch(themeModeProvider);
-    final colors = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final border = isDark ? AppColors.borderDark : AppColors.borderLight;
-    final hardColor = isDark
-        ? AppColors.ratingHardDark
-        : AppColors.ratingHardLight;
+    final courses = ref.watch(coursesProvider);
+    final cardCount = courses.fold<int>(
+      0,
+      (sum, course) => sum + course.flashcards.length,
+    );
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text("Paramètres"),
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        elevation: 0,
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(_pagePadding, 16, _pagePadding, 24),
-        children: [
-          Text(
-            "Apparence",
-            style: AppTextStyles.caption(
-              colors.onSurface.withValues(alpha: 0.6),
-            ),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.screen,
+            AppSpacing.lg,
+            AppSpacing.screen,
+            AppSpacing.xxxl,
           ),
-          const SizedBox(height: 8),
-          _themeToggle(ref, themeMode, colors, border),
-          const SizedBox(height: 32),
-          Text(
-            "Données",
-            style: AppTextStyles.caption(
-              colors.onSurface.withValues(alpha: 0.6),
-            ),
-          ),
-          const SizedBox(height: 8),
-          InkWell(
-            onTap: () => _confirmReset(context, ref),
-            borderRadius: BorderRadius.circular(12),
-            child: Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: colors.surface,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: border),
-              ),
-              child: Row(
-                children: [
-                  PhosphorIcon(
-                    PhosphorIconsRegular.trash,
-                    color: hardColor,
-                    size: 18,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
+          children: [
+            Row(
+              children: [
+                BristolIconButton(
+                  icon: PhosphorIconsRegular.arrowLeft,
+                  tooltip: 'Retour',
+                  onPressed: () => Navigator.pop(context),
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Semantics(
+                    header: true,
                     child: Text(
-                      "Réinitialiser toutes les données",
-                      style: AppTextStyles.body(colors.onSurface),
+                      'Paramètres',
+                      style: context.text.headlineMedium,
                     ),
                   ),
+                ),
+              ],
+            ),
+            const _SectionTitle('Apparence'),
+            const ThemeModeSelector(),
+            const _SectionTitle('Données'),
+            _SettingsTile(
+              icon: PhosphorIconsRegular.cardsThree,
+              title: formatCount(courses.length, 'cours', 'cours'),
+              subtitle: '${formatCount(cardCount, 'fiche')} au total',
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            _SettingsTile(
+              icon: PhosphorIconsRegular.trash,
+              title: 'Réinitialiser les données',
+              subtitle: 'Supprime tous les cours et leur historique',
+              destructive: true,
+              // Grisé quand il n'y a rien à supprimer.
+              enabled: courses.isNotEmpty,
+              onTap: () => _confirmReset(context, ref),
+            ),
+            // Visible seulement pendant le développement (flutter run).
+            if (kDebugMode) ...[
+              const _SectionTitle('Développement'),
+              _SettingsTile(
+                icon: PhosphorIconsRegular.sparkle,
+                title: 'Galerie des composants',
+                subtitle: 'Composants, données de démo, écrans de test',
+                showChevron: true,
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const ComponentGalleryScreen(),
+                  ),
+                ),
+              ),
+            ],
+            const _SectionTitle('À propos'),
+            const _AboutCard(),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(
+        top: AppSpacing.xxl,
+        bottom: AppSpacing.md,
+      ),
+      child: Semantics(
+        header: true,
+        child: Text(label, style: context.text.titleLarge),
+      ),
+    );
+  }
+}
+
+/// Une ligne de réglage : icône ronde, titre, sous-titre, et une flèche
+/// quand elle mène à un autre écran.
+class _SettingsTile extends StatelessWidget {
+  const _SettingsTile({
+    required this.icon,
+    required this.title,
+    this.subtitle,
+    this.onTap,
+    this.enabled = true,
+    this.destructive = false,
+    this.showChevron = false,
+  });
+
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+
+  /// `null` = simple ligne d'information, pas appuyable.
+  final VoidCallback? onTap;
+
+  final bool enabled;
+
+  /// En rouge : une action qui supprime quelque chose.
+  final bool destructive;
+
+  final bool showChevron;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final text = context.text;
+    final accent = destructive ? c.dangerText : c.textPrimary;
+    final subtitle = this.subtitle;
+
+    return BristolCard(
+      onPressed: enabled ? onTap : null,
+      child: Opacity(
+        opacity: enabled ? 1 : 0.4,
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: c.surfaceMuted,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, size: 20, color: accent),
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: text.titleSmall?.copyWith(color: accent)),
+                  if (subtitle != null) Text(subtitle, style: text.bodySmall),
                 ],
               ),
             ),
-          ),
-          const SizedBox(height: 32),
-          if (kDebugMode) ...[
-            BristolButton(
-              label: "Galerie des composants",
-              icon: PhosphorIconsRegular.sparkle,
-              variant: BristolButtonVariant.neutral,
-              expand: true,
-              onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const ComponentGalleryScreen(),
-                ),
+            if (showChevron)
+              Icon(
+                PhosphorIconsRegular.caretRight,
+                size: 18,
+                color: c.textSecondary,
               ),
-            ),
-            const SizedBox(height: 32),
           ],
-          Text(
-            "À propos",
-            style: AppTextStyles.caption(
-              colors.onSurface.withValues(alpha: 0.6),
+        ),
+      ),
+    );
+  }
+}
+
+class _AboutCard extends StatelessWidget {
+  const _AboutCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final text = context.text;
+
+    return BristolCard(
+      padding: const EdgeInsets.all(AppSpacing.xl),
+      child: Row(
+        children: [
+          // En attendant le nouveau logo : un « B » sur une carte citron.
+          Container(
+            width: 56,
+            height: 56,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: BristolPalette.lime,
+              borderRadius: BorderRadius.circular(AppRadius.sm),
+            ),
+            child: Text(
+              'B',
+              style: text.headlineMedium?.copyWith(color: BristolPalette.ink),
             ),
           ),
-          const SizedBox(height: 8),
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: colors.surface,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: border),
-            ),
-            child: Row(
+          const SizedBox(width: AppSpacing.lg),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                PhosphorIcon(
-                  PhosphorIconsRegular.info,
-                  color: colors.onSurface.withValues(alpha: 0.5),
-                  size: 18,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    "Bristol",
-                    style: AppTextStyles.body(colors.onSurface),
-                  ),
-                ),
+                Text('Bristol', style: text.titleLarge),
+                Text('Vos cours en flashcards', style: text.bodySmall),
+                const SizedBox(height: AppSpacing.xs),
                 Text(
-                  "v0.1.0",
-                  style: AppTextStyles.caption(
-                    colors.onSurface.withValues(alpha: 0.5),
+                  'Version $_appVersion',
+                  style: text.labelSmall?.copyWith(
+                    color: context.colors.textSecondary,
                   ),
                 ),
               ],
@@ -133,123 +256,6 @@ class SettingsScreen extends ConsumerWidget {
           ),
         ],
       ),
-    );
-  }
-
-  Widget _themeToggle(
-    WidgetRef ref,
-    ThemeMode current,
-    ColorScheme colors,
-    Color border,
-  ) {
-    final modes = [ThemeMode.light, ThemeMode.dark, ThemeMode.system];
-    final labels = ["Clair", "Sombre", "Système"];
-    final icons = [
-      PhosphorIconsRegular.sun,
-      PhosphorIconsRegular.moon,
-      PhosphorIconsRegular.circleHalf,
-    ];
-
-    return Row(
-      children: List.generate(modes.length, (index) {
-        final isSelected = current == modes[index];
-        final fg = isSelected ? colors.onPrimary : colors.onSurface;
-        return Expanded(
-          child: GestureDetector(
-            onTap: () =>
-                ref.read(themeModeProvider.notifier).setMode(modes[index]),
-            child: Container(
-              margin: EdgeInsets.only(left: index == 0 ? 0 : 4),
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              decoration: BoxDecoration(
-                color: isSelected ? colors.primary : colors.surface,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: isSelected ? colors.primary : border),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  PhosphorIcon(icons[index], color: fg, size: 20),
-                  const SizedBox(height: 6),
-                  Text(labels[index], style: AppTextStyles.caption(fg)),
-                ],
-              ),
-            ),
-          ),
-        );
-      }),
-    );
-  }
-
-  void _confirmReset(BuildContext context, WidgetRef ref) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final hardColor = isDark
-        ? AppColors.ratingHardDark
-        : AppColors.ratingHardLight;
-
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (context) {
-        final colors = Theme.of(context).colorScheme;
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  "Réinitialiser les données ?",
-                  style: AppTextStyles.sectionTitle(colors.onSurface),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  "Tous tes cours et ton historique seront définitivement supprimés.",
-                  style: AppTextStyles.body(
-                    colors.onSurface.withValues(alpha: 0.7),
-                  ),
-                ),
-                const SizedBox(height: 24),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: hardColor,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                    onPressed: () {
-                      ref.read(coursesProvider.notifier).reset();
-                      Navigator.pop(context);
-                    },
-                    child: Text(
-                      "Supprimer",
-                      style: AppTextStyles.buttonLabel(Colors.white),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                SizedBox(
-                  width: double.infinity,
-                  child: TextButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: Text(
-                      "Annuler",
-                      style: AppTextStyles.buttonLabel(colors.onSurface),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
     );
   }
 }
