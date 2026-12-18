@@ -1,0 +1,54 @@
+# Intégration continue du back-end : lint, formatage et tests Python.
+name: CI back-end
+
+on:
+  push:
+    # Seulement quand le back-end change, ou ce fichier lui-même.
+    paths:
+      - "backend/**"
+      - ".github/workflows/backend.yml"
+  # Ajoute un bouton « Run workflow » pour la relancer à la main.
+  workflow_dispatch:
+
+# Le code n'est que lu : la CI n'a pas besoin d'autres droits.
+permissions:
+  contents: read
+
+# Un nouveau push sur la même branche annule la vérification en cours.
+concurrency:
+  group: backend-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint-and-test:
+    name: Lint et tests
+    runs-on: ubuntu-latest
+    # Toutes les commandes se lancent depuis backend/, comme sur votre PC.
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v6
+
+      - name: Installer Python
+        uses: actions/setup-python@v6
+        with:
+          # La même version qu'en local.
+          python-version: "3.12"
+          # Garde les paquets en cache : les vérifications suivantes
+          # démarrent plus vite.
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+
+      - name: Installer les dépendances
+        run: pip install -r requirements-dev.txt
+
+      - name: Lint
+        run: ruff check .
+
+      - name: Formatage
+        run: ruff format --check .
+
+      - name: Tests
+        run: pytest
