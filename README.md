@@ -23,7 +23,7 @@
 
 Bristol est une application mobile de révision. On importe un cours au format PDF, et l'application en tire des flashcards (une question, une réponse) à réviser par séries courtes. Son nom vient des fiches bristol, les cartes sur lesquelles on écrit ses révisions à la main.
 
-> **État actuel :** l'interface est terminée et fonctionne de bout en bout, mais la génération des cartes est encore simulée. Le back-end (FastAPI et API Groq) est en cours de développement, et les cours ne sont pas encore sauvegardés d'un lancement à l'autre.
+> **État actuel :** l'application fonctionne de bout en bout et garde vos cours et vos réglages d'un lancement à l'autre, mais la génération des cartes est encore simulée. Le back-end (FastAPI et API Groq) est en cours de développement.
 
 ## Fonctionnalités
 
@@ -59,6 +59,7 @@ L'interface a sa propre identité, au lieu du style Material par défaut :
 ```
 lib/
 ├── main.dart     Point d'entrée : thème et écran d'accueil
+├── data/         Sauvegarde : cours en JSON, thème dans les préférences
 ├── models/       Cours, flashcards, sessions de révision
 ├── providers/    État Riverpod : cours, thème, statistiques
 ├── screens/      Un fichier par écran
@@ -104,7 +105,7 @@ dart run flutter_native_splash:create
 
 - [x] Interface complète : import, génération, révision, résultats, suivi des cours, paramètres
 - [ ] Back-end FastAPI : extraction du texte du PDF et génération des cartes avec l'API Groq
-- [ ] Sauvegarde locale des cours et des réglages
+- [x] Sauvegarde locale des cours et des réglages
 
 ## Crédits
 
