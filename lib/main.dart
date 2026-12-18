@@ -3,13 +3,35 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'data/courses_storage.dart';
+import 'data/theme_storage.dart';
+import 'providers/courses_provider.dart';
 import 'providers/theme_provider.dart';
 import 'screens/home_screen.dart';
 import 'theme/app_theme.dart';
 
-void main() {
+Future<void> main() async {
+  // Flutter doit être prêt avant d'appeler un plugin (ici path_provider,
+  // pour trouver le dossier de l'app), ce qui se fait avant runApp.
+  WidgetsFlutterBinding.ensureInitialized();
   _registerFontLicenses();
-  runApp(const ProviderScope(child: MyApp()));
+
+  // Lecture des cours sauvegardés. L'écran de démarrage reste affiché
+  // pendant ce temps : il n'y a pas d'écran de chargement à prévoir.
+  final storage = await FileCoursesStorage.create();
+  final courses = await storage.load();
+  final themeStorage = await PreferencesThemeStorage.create();
+
+  runApp(
+    ProviderScope(
+      overrides: [
+        coursesStorageProvider.overrideWithValue(storage),
+        initialCoursesProvider.overrideWithValue(courses),
+        themeStorageProvider.overrideWithValue(themeStorage),
+      ],
+      child: const MyApp(),
+    ),
+  );
 }
 
 /// Licence (OFL) de chaque police intégrée.

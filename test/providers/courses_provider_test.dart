@@ -1,3 +1,4 @@
+import 'package:bristol_app/data/courses_storage.dart';
 import 'package:bristol_app/models/course.dart';
 import 'package:bristol_app/models/flashcard.dart';
 import 'package:bristol_app/providers/courses_provider.dart';
@@ -112,6 +113,35 @@ void main() {
           ),
         );
       expect(container.read(courseToReviewProvider)?.id, 'oublie');
+    });
+  });
+
+  group('sauvegarde', () {
+    test('démarre avec les cours lus au lancement', () {
+      final container = ProviderContainer(
+        overrides: [
+          initialCoursesProvider.overrideWithValue([course('a')]),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      expect(container.read(coursesProvider).single.id, 'a');
+    });
+
+    test('sauvegarde la liste après chaque modification', () {
+      final storage = InMemoryCoursesStorage();
+      final container = ProviderContainer(
+        overrides: [coursesStorageProvider.overrideWithValue(storage)],
+      );
+      addTearDown(container.dispose);
+      final notifier = container.read(coursesProvider.notifier);
+
+      notifier.add(course('a'));
+      notifier.rename('a', 'Réseaux');
+      expect(storage.saved.single.name, 'Réseaux');
+
+      notifier.reset();
+      expect(storage.saved, isEmpty);
     });
   });
 
