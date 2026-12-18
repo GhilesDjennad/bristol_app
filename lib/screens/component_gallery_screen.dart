@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
+import '../data/flashcards_api.dart';
 import '../dev/demo_courses.dart';
+import '../models/flashcard.dart';
 import '../providers/courses_provider.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_dimens.dart';
@@ -20,6 +22,17 @@ import 'loading_screen.dart';
 /// Écran de développement : montre tous les composants communs, pour les
 /// vérifier en clair et en sombre. Accessible depuis Paramètres, en debug
 /// uniquement.
+/// Fausses générations, pour voir l'écran d'attente sans serveur.
+Future<List<Flashcard>> _fakeSuccess() async {
+  await Future.delayed(const Duration(seconds: 3));
+  return buildDemoCourses().first.flashcards.take(10).toList();
+}
+
+Future<List<Flashcard>> _fakeFailure() async {
+  await Future.delayed(const Duration(seconds: 3));
+  throw const GenerationException('Ceci est un échec simulé.');
+}
+
 class ComponentGalleryScreen extends StatelessWidget {
   const ComponentGalleryScreen({super.key});
 
@@ -170,6 +183,7 @@ class ComponentGalleryScreen extends StatelessWidget {
                       builder: (context) => const LoadingScreen(
                         courseName: 'Cours de test',
                         cardCount: 10,
+                        generate: _fakeSuccess,
                       ),
                     ),
                   ),
@@ -185,7 +199,7 @@ class ComponentGalleryScreen extends StatelessWidget {
                       builder: (context) => const LoadingScreen(
                         courseName: 'Cours de test',
                         cardCount: 10,
-                        simulateFailure: true,
+                        generate: _fakeFailure,
                       ),
                     ),
                   ),

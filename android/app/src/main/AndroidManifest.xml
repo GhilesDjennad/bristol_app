@@ -1,4 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Pour envoyer le PDF au serveur. Sans elle, seul l'APK final échouerait :
+         les versions debug et profile ont déjà cette permission. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+
     <application
         android:label="Bristol"
         android:name="${applicationName}"

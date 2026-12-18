@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
+import '../data/flashcards_api.dart';
 import '../models/course.dart';
 import '../models/flashcard.dart';
 import '../providers/courses_provider.dart';
@@ -13,21 +14,18 @@ import '../widgets/bristol_button.dart';
 import '../widgets/bristol_progress_bar.dart';
 import 'review_screen.dart';
 
-/// Génération des flashcards : une animation pendant l'attente, puis la
-/// révision si tout va bien, ou un écran d'erreur avec « Réessayer ».
 class LoadingScreen extends ConsumerStatefulWidget {
   final String courseName;
   final int cardCount;
 
-  /// Debug uniquement : fait échouer la génération, pour tester l'écran
-  /// d'erreur depuis la galerie.
-  final bool simulateFailure;
+  /// Crée les cartes : appelée à l'ouverture, puis à chaque « Réessayer ».
+  final Future<List<Flashcard>> Function() generate;
 
   const LoadingScreen({
     super.key,
     required this.courseName,
     required this.cardCount,
-    this.simulateFailure = false,
+    required this.generate,
   });
 
   @override
@@ -36,8 +34,10 @@ class LoadingScreen extends ConsumerStatefulWidget {
 
 class _LoadingScreenState extends ConsumerState<LoadingScreen>
     with SingleTickerProviderStateMixin {
-  /// Durée de la génération simulée, en attendant le back-end.
-  static const _fakeDuration = Duration(milliseconds: 2600);
+  /// On ne connaît pas l'avancement réel du serveur. La barre avance donc vite
+  /// au début, puis ralentit, sans jamais atteindre la fin toute seule.
+  static const _fillDuration = Duration(seconds: 20);
+  static const _fillTarget = 0.95;
 
   static const _steps = [
     'Lecture du PDF…',
@@ -46,12 +46,10 @@ class _LoadingScreenState extends ConsumerState<LoadingScreen>
     'Presque prêt…',
   ];
 
-  late final AnimationController _progress = AnimationController(
-    vsync: this,
-    duration: _fakeDuration,
-  );
+  late final AnimationController _progress = AnimationController(vsync: this);
 
-  bool _failed = false;
+  /// L'échec à afficher, ou `null` pendant l'attente.
+  GenerationException? _error;
 
   @override
   void initState() {
@@ -68,47 +66,49 @@ class _LoadingScreenState extends ConsumerState<LoadingScreen>
   /// Lance (ou relance) la génération.
   Future<void> _start() async {
     // Pas de setState au premier lancement : il est interdit dans initState.
-    if (_failed) setState(() => _failed = false);
-    _progress.forward(from: 0);
+    if (_error != null) setState(() => _error = null);
+    _progress.value = 0;
+    _progress.animateTo(
+      _fillTarget,
+      duration: _fillDuration,
+      curve: Curves.easeOutCubic,
+    );
 
     try {
-      final course = await _generateCourse();
+      final flashcards = await widget.generate();
       // L'utilisateur a pu annuler pendant l'attente : on ne fait plus rien.
       if (!mounted) return;
 
+      final course = Course(
+        id: DateTime.now().microsecondsSinceEpoch.toString(),
+        name: widget.courseName,
+        flashcards: flashcards,
+      );
       ref.read(coursesProvider.notifier).add(course);
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (context) => ReviewScreen(course: course)),
       );
+    } on GenerationException catch (error) {
+      _fail(error);
     } catch (_) {
-      if (!mounted) return;
-      _progress.stop();
-      setState(() => _failed = true);
+      // Imprévu, par exemple un PDF supprimé entre-temps.
+      _fail(
+        const GenerationException('Réessayez, ou choisissez un autre PDF.'),
+      );
     }
   }
 
-  /// Simulation en attendant le back-end : la partie IA remplacera ce
-  /// contenu par l'envoi du PDF et la lecture de la réponse.
-  Future<Course> _generateCourse() async {
-    await Future.delayed(_fakeDuration);
-    if (widget.simulateFailure) throw Exception('Échec simulé');
-
-    return Course(
-      id: DateTime.now().microsecondsSinceEpoch.toString(),
-      name: widget.courseName,
-      flashcards: List.generate(
-        widget.cardCount,
-        (i) => Flashcard(
-          question: 'Question ${i + 1} (générée)',
-          answer: 'Réponse ${i + 1}',
-        ),
-      ),
-    );
+  void _fail(GenerationException error) {
+    if (!mounted) return;
+    _progress.stop();
+    setState(() => _error = error);
   }
 
   @override
   Widget build(BuildContext context) {
+    final error = _error;
+
     return Scaffold(
       body: SafeArea(
         child: Padding(
@@ -121,9 +121,10 @@ class _LoadingScreenState extends ConsumerState<LoadingScreen>
           // Fondu entre l'attente et l'erreur.
           child: AnimatedSwitcher(
             duration: AppMotion.medium,
-            child: _failed
+            child: error != null
                 ? _ErrorView(
                     key: const ValueKey('error'),
+                    error: error,
                     onRetry: _start,
                     onBack: () => Navigator.pop(context),
                   )
@@ -319,8 +320,14 @@ class _ShufflingCardsState extends State<_ShufflingCards>
 }
 
 class _ErrorView extends StatelessWidget {
-  const _ErrorView({super.key, required this.onRetry, required this.onBack});
+  const _ErrorView({
+    super.key,
+    required this.error,
+    required this.onRetry,
+    required this.onBack,
+  });
 
+  final GenerationException error;
   final VoidCallback onRetry;
   final VoidCallback onBack;
 
@@ -357,18 +364,21 @@ class _ErrorView extends StatelessWidget {
         ),
         const SizedBox(height: AppSpacing.sm),
         Text(
-          'Vérifiez votre connexion, puis réessayez. Si le problème continue, essayez avec un autre PDF.',
+          error.message,
           textAlign: TextAlign.center,
           style: text.bodyMedium?.copyWith(color: context.colors.textSecondary),
         ),
         const Spacer(),
-        BristolButton(
-          label: 'Réessayer',
-          icon: PhosphorIconsRegular.arrowClockwise,
-          expand: true,
-          onPressed: onRetry,
-        ),
-        const SizedBox(height: AppSpacing.sm),
+        // Inutile de renvoyer un PDF que le serveur a refusé.
+        if (error.canRetry) ...[
+          BristolButton(
+            label: 'Réessayer',
+            icon: PhosphorIconsRegular.arrowClockwise,
+            expand: true,
+            onPressed: onRetry,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+        ],
         BristolButton(
           label: "Retour à l'accueil",
           variant: BristolButtonVariant.neutral,
