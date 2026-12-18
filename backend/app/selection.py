@@ -1,4 +1,12 @@
-"""Choix du texte à envoyer quand le cours est trop long."""
+"""Choix des pages à lire et du texte à envoyer quand le cours est long."""
+
+from collections.abc import Sequence
+
+
+def spread(items: Sequence, count: int) -> list:
+    """Garde au plus count éléments, espacés régulièrement du début à la fin."""
+    count = min(count, len(items))
+    return [items[i * len(items) // count] for i in range(count)]
 
 
 def select_text(pages: list[str], max_characters: int) -> str:
@@ -8,10 +16,9 @@ def select_text(pages: list[str], max_characters: int) -> str:
     pages = list(dict.fromkeys(text.strip() for text in pages if text.strip()))
 
     # On essaie avec toutes les pages, puis de moins en moins, jusqu'à ce que
-    # ça tienne. Elles restent toujours espacées régulièrement.
+    # ça tienne.
     for count in range(len(pages), 0, -1):
-        chosen = [pages[i * len(pages) // count] for i in range(count)]
-        text = "\n\n".join(chosen)
+        text = "\n\n".join(spread(pages, count))
         if len(text) <= max_characters:
             return text
 

@@ -1,6 +1,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
+from app.generator import GenerationError
 from app.main import app
 from app.schemas import Flashcard
 from app.upload import MAX_PDF_BYTES
@@ -68,3 +69,15 @@ def test_explique_pourquoi_un_pdf_est_illisible():
 
     assert response.status_code == 422
     assert response.json() == {"detail": "Ce PDF est protégé par un mot de passe."}
+
+
+def test_transmet_l_echec_de_la_generation(monkeypatch):
+    def fail(pages, card_count, difficulty):
+        raise GenerationError("Réessayez dans une minute.")
+
+    monkeypatch.setattr("app.main.generate_flashcards", fail)
+
+    response = send()
+
+    assert response.status_code == 503
+    assert response.json() == {"detail": "Réessayez dans une minute."}

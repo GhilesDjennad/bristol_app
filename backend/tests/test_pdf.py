@@ -30,3 +30,12 @@ def test_refuse_un_scan():
 
     with pytest.raises(UnreadablePdfError, match="scan"):
         extract_pages(make_pdf(*pages))
+
+
+def test_ne_lit_que_des_pages_reparties_dans_un_long_pdf(monkeypatch):
+    monkeypatch.setattr("app.pdf.MAX_PAGES", 3)
+    content = make_pdf(*[f"Page {number}. {COURSE_TEXT}" for number in range(1, 10)])
+
+    pages = extract_pages(content)
+
+    assert [text[:7] for text in pages] == ["Page 1.", "Page 4.", "Page 7."]

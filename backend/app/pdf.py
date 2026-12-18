@@ -6,11 +6,17 @@ from io import BytesIO
 from pypdf import PdfReader
 from pypdf.errors import FileNotDecryptedError
 
+from app.selection import spread
+
 logger = logging.getLogger(__name__)
 
 # En dessous, ce sont sans doute des pages scannées : des images, avec au mieux
 # un numéro de page ou la signature de l'application de scan.
 MIN_CHARACTERS_PER_PAGE = 50
+
+# Lire une page prend du temps, et Groq n'en recevra que quelques-unes : inutile
+# de toutes les lire dans un polycopié de 500 pages.
+MAX_PAGES = 60
 
 
 class UnreadablePdfError(Exception):
@@ -18,10 +24,10 @@ class UnreadablePdfError(Exception):
 
 
 def extract_pages(content: bytes) -> list[str]:
-    """Renvoie le texte de chaque page, dans l'ordre."""
+    """Renvoie le texte des pages, dans l'ordre (60 au plus, bien réparties)."""
     try:
         reader = PdfReader(BytesIO(content))
-        pages = [page.extract_text() for page in reader.pages]
+        pages = [page.extract_text() for page in spread(reader.pages, MAX_PAGES)]
     except FileNotDecryptedError as error:
         raise UnreadablePdfError("Ce PDF est protégé par un mot de passe.") from error
     except Exception as error:

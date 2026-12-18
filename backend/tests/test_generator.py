@@ -1,9 +1,11 @@
 import json
 from unittest.mock import Mock
 
+import httpx
 import pytest
+from groq import APITimeoutError, RateLimitError
 
-from app.generator import generate_flashcards
+from app.generator import GenerationError, generate_flashcards
 from app.schemas import Difficulty
 from app.settings import Settings
 
@@ -20,7 +22,7 @@ def create(monkeypatch):
 
     client = Mock()
     client.chat.completions.create = create
-    monkeypatch.setattr("app.generator.Groq", lambda api_key: client)
+    monkeypatch.setattr("app.generator.Groq", lambda **options: client)
     monkeypatch.setattr(
         "app.generator.get_settings", lambda: Settings(groq_api_key="cle-de-test")
     )
@@ -44,3 +46,32 @@ def test_remplace_les_caracteres_absents_des_polices_de_l_app(create):
     cards = generate_flashcards(["Cours"], 5, Difficulty.EASY)
 
     assert cards[0].question == "Qu'y a-t-il ?"
+
+
+REQUEST = httpx.Request("POST", "https://api.groq.com")
+
+
+@pytest.mark.parametrize(
+    ("seconds", "message"), [("20", "dans une minute"), ("900", "plus tard")]
+)
+def test_explique_un_quota_depasse(create, seconds, message):
+    response = httpx.Response(429, headers={"retry-after": seconds}, request=REQUEST)
+    create.side_effect = RateLimitError("quota", response=response, body=None)
+
+    with pytest.raises(GenerationError, match=message):
+        generate_flashcards(["Cours"], 5, Difficulty.EASY)
+
+
+def test_explique_que_groq_ne_repond_pas(create):
+    create.side_effect = APITimeoutError(request=REQUEST)
+
+    with pytest.raises(GenerationError, match="ne répond pas"):
+        generate_flashcards(["Cours"], 5, Difficulty.EASY)
+
+
+@pytest.mark.parametrize("content", ['{"flashcards": [{"quest', '{"flashcards": []}'])
+def test_refuse_une_reponse_coupee_ou_vide(create, content):
+    create.return_value.choices[0].message.content = content
+
+    with pytest.raises(GenerationError, match="a échoué"):
+        generate_flashcards(["Cours"], 5, Difficulty.EASY)
