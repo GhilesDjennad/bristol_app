@@ -26,6 +26,10 @@ Bristol est une application mobile de révision. On importe un cours au format P
 
 > **Le serveur n'est pas hébergé en ligne.** Pour générer des cartes, on le lance sur son ordinateur, avec sa propre clé Groq gratuite : voir [Lancer le projet](#lancer-le-projet).
 
+## Démonstration
+
+https://github.com/user-attachments/assets/ff753308-eb9d-4861-8a06-bed24d3698d7
+
 ## Fonctionnalités
 
 - **Import d'un PDF** : nom du cours pré-rempli d'après le fichier, nombre de cartes (de 5 à 30) et difficulté (facile, moyen, difficile).
