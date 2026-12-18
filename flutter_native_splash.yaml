@@ -1,12 +1,16 @@
+# Écran de démarrage. Après chaque modification :
+# dart run flutter_native_splash:create
 flutter_native_splash:
-  color: "#F2F0EA"
-  color_dark: "#1F1D18"
-
+  # Les mêmes fonds que l'app (clair / sombre) : le passage du démarrage
+  # au premier écran se fait sans changement de couleur.
+  color: "#F2F1EC"
+  color_dark: "#0E0F13"
   image: assets/splash/splash_logo.png
-  image_dark: assets/splash/splash_logo.png
 
+  # Android 12+ impose son propre format : une icône ronde au centre.
   android_12:
     image: assets/splash/splash_logo_android12.png
-    image_dark: assets/splash/splash_logo_android12.png
-    color: "#F2F0EA"
-    color_dark: "#1F1D18"
+    icon_background_color: "#C6F13D"
+    icon_background_color_dark: "#C6F13D"
+    color: "#F2F1EC"
+    color_dark: "#0E0F13"

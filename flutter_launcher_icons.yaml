@@ -1,0 +1,22 @@
+# Icône de l'app. Après chaque modification : dart run flutter_launcher_icons
+flutter_launcher_icons:
+  # true = remplace l'icône par défaut (ic_launcher), celle que
+  # AndroidManifest.xml utilise déjà.
+  android: true
+  ios: true
+  image_path: "assets/icon/icon.png"
+
+  # Android 8+ : icône « adaptative ». Le fond et le « B » sont séparés,
+  # et chaque launcher découpe sa propre forme (rond, carré arrondi…).
+  adaptive_icon_background: "#C6F13D"
+  adaptive_icon_foreground: "assets/icon/icon_foreground.png"
+  # Android 13+ : version monochrome, pour les icônes « à thème ».
+  adaptive_icon_monochrome: "assets/icon/icon_foreground.png"
+
+  # iOS refuse la transparence dans une icône d'app.
+  remove_alpha_ios: true
+
+  web:
+    generate: true
+    background_color: "#0E0F13"
+    theme_color: "#C6F13D"
