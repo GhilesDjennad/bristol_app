@@ -1,0 +1,4 @@
+[tool.pytest.ini_options]
+# Les tests peuvent ainsi écrire « from app.main import app ».
+pythonpath = ["."]
+testpaths = ["tests"]
