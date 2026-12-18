@@ -28,7 +28,11 @@ Bristol est une application mobile de révision. On importe un cours au format P
 
 ## Démonstration
 
+<div align="center">
+
 https://github.com/user-attachments/assets/ff753308-eb9d-4861-8a06-bed24d3698d7
+
+</div>
 
 ## Fonctionnalités
 
