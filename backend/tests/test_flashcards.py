@@ -3,11 +3,11 @@ from fastapi.testclient import TestClient
 
 from app.main import app
 from app.upload import MAX_PDF_BYTES
+from tests.pdf_factory import COURSE_TEXT, make_pdf
 
 client = TestClient(app)
 
-# Le minimum pour passer la vérification : le début d'un vrai PDF.
-PDF = b"%PDF-1.7\n"
+PDF = make_pdf(COURSE_TEXT)
 
 
 def send(content=PDF, card_count=10, difficulty="Moyen"):
@@ -50,3 +50,10 @@ def test_refuse_un_pdf_trop_lourd():
 
 def test_refuse_une_difficulte_inconnue():
     assert send(difficulty="Impossible").status_code == 422
+
+
+def test_explique_pourquoi_un_pdf_est_illisible():
+    response = send(content=make_pdf(COURSE_TEXT, password="secret"))
+
+    assert response.status_code == 422
+    assert response.json() == {"detail": "Ce PDF est protégé par un mot de passe."}

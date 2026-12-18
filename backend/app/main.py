@@ -2,8 +2,9 @@
 
 from typing import Annotated
 
-from fastapi import FastAPI, Form, UploadFile
+from fastapi import FastAPI, Form, HTTPException, UploadFile, status
 
+from app.pdf import UnreadablePdfError, extract_pages
 from app.schemas import Difficulty, Flashcard, FlashcardsResponse
 from app.upload import read_pdf
 
@@ -23,13 +24,18 @@ def create_flashcards(
     difficulty: Annotated[Difficulty, Form()],
 ) -> FlashcardsResponse:
     """Renvoie de fausses cartes, en attendant Groq."""
-    pdf = read_pdf(file)
+    try:
+        pages = extract_pages(read_pdf(file))
+    except UnreadablePdfError as error:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)
+        ) from error
 
     return FlashcardsResponse(
         flashcards=[
             Flashcard(
                 question=f"Question {i} ({difficulty})",
-                answer=f"PDF reçu : {len(pdf)} octets",
+                answer=f"{len(pages)} pages, {len(''.join(pages))} caractères lus",
             )
             for i in range(1, card_count + 1)
         ]
