@@ -107,6 +107,10 @@ dart run flutter_native_splash:create
 - Polices [Bricolage Grotesque](https://fonts.google.com/specimen/Bricolage+Grotesque) et [DM Sans](https://fonts.google.com/specimen/DM+Sans), sous licence SIL Open Font License 1.1 (textes dans `assets/licenses/`).
 - Icônes [Phosphor](https://phosphoricons.com), sous licence MIT.
 
+## Licence
+
+Le code de Bristol est sous licence MIT (voir [LICENSE](LICENSE)). Les polices gardent leur propre licence, indiquée dans les crédits.
+
 ## Auteur
 
 Ghiles Djennad · [GitHub](https://github.com/GhilesDjennad)
