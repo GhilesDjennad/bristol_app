@@ -1,0 +1,42 @@
+# Intégration continue : analyse et tests à chaque push, sur toutes les
+# branches.
+name: CI
+
+on:
+  push:
+  # Ajoute un bouton « Run workflow » pour la relancer à la main.
+  workflow_dispatch:
+
+# Un nouveau push sur la même branche annule la vérification en cours :
+# seul le dernier état du code compte.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze-and-test:
+    name: Analyse et tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v6
+
+      - name: Installer Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          # La même version qu'en local : la CI vérifie le code dans les
+          # mêmes conditions que sur votre PC.
+          flutter-version: 3.47.2
+          # Garde Flutter en cache : les vérifications suivantes démarrent
+          # plus vite.
+          cache: true
+
+      - name: Installer les dépendances
+        run: flutter pub get
+
+      - name: Analyse statique
+        run: flutter analyze
+
+      - name: Tests
+        run: flutter test

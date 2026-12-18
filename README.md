@@ -9,6 +9,10 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/GhilesDjennad/bristol_app/actions/workflows/ci.yml"><img src="https://github.com/GhilesDjennad/bristol_app/actions/workflows/ci.yml/badge.svg?branch=master" alt="CI" /></a>
+</p>
+
+<p align="center">
   <img src="docs/screenshots/accueil.png" width="200" alt="Accueil : le cours à réviser, les statistiques de la semaine et la grille des cours" />
   <img src="docs/screenshots/revision.png" width="200" alt="Révision : une carte retournée avec les boutons « À revoir » et « Je savais »" />
   <img src="docs/screenshots/resultats.png" width="200" alt="Résultats : le score de la série et les cartes à revoir" />
