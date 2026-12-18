@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,7 +8,25 @@ import 'screens/home_screen.dart';
 import 'theme/app_theme.dart';
 
 void main() {
+  _registerFontLicenses();
   runApp(const ProviderScope(child: MyApp()));
+}
+
+/// Licence (OFL) de chaque police intégrée.
+const _fontLicenses = {
+  'Bricolage Grotesque': 'assets/licenses/OFL-BricolageGrotesque.txt',
+  'DM Sans': 'assets/licenses/OFL-DMSans.txt',
+};
+
+/// Les polices sont distribuées avec l'app : leur licence doit l'être aussi.
+/// On l'ajoute au registre de Flutter, qu'affiche la page « Licences ».
+void _registerFontLicenses() {
+  LicenseRegistry.addLicense(() async* {
+    for (final MapEntry(key: family, value: path) in _fontLicenses.entries) {
+      final text = await rootBundle.loadString(path);
+      yield LicenseEntryWithLineBreaks([family], text);
+    }
+  });
 }
 
 /// Racine de l'app : elle ne gère plus que le thème. Les cours vivent dans

@@ -113,6 +113,18 @@ class SettingsScreen extends ConsumerWidget {
             ],
             const SectionTitle('À propos'),
             const _AboutCard(),
+            const SizedBox(height: AppSpacing.sm),
+            _SettingsTile(
+              icon: PhosphorIconsRegular.fileText,
+              title: 'Licences',
+              subtitle: 'Polices et bibliothèques open source',
+              showChevron: true,
+              onTap: () => showLicensePage(
+                context: context,
+                applicationName: 'Bristol',
+                applicationVersion: _appVersion,
+              ),
+            ),
           ],
         ),
       ),

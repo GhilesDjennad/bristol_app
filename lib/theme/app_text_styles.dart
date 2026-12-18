@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'app_colors.dart';
 
@@ -10,8 +9,8 @@ abstract final class BristolTypography {
   static const _body = 'DM Sans';
 
   static TextStyle _heading(double size, {double height = 1.1}) {
-    return GoogleFonts.getFont(
-      _display,
+    return TextStyle(
+      fontFamily: _display,
       fontSize: size,
       fontWeight: FontWeight.w800,
       height: height,
@@ -25,8 +24,8 @@ abstract final class BristolTypography {
     double height = 1.45,
     double letterSpacing = 0,
   }) {
-    return GoogleFonts.getFont(
-      _body,
+    return TextStyle(
+      fontFamily: _body,
       fontSize: size,
       fontWeight: weight,
       height: height,
