@@ -1,0 +1,7 @@
+# Clé Groq : ne doit jamais partir sur GitHub
+.env
+
+# Environnement virtuel et fichiers générés
+.venv/
+__pycache__/
+.pytest_cache/
