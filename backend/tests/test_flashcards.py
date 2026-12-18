@@ -2,12 +2,23 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
+from app.schemas import Flashcard
 from app.upload import MAX_PDF_BYTES
 from tests.pdf_factory import COURSE_TEXT, make_pdf
 
 client = TestClient(app)
 
 PDF = make_pdf(COURSE_TEXT)
+
+
+@pytest.fixture(autouse=True)
+def fake_generator(monkeypatch):
+    """Aucun test n'appelle le vrai Groq : ni clé, ni quota, ni réseau."""
+
+    def fake(pages, card_count, difficulty):
+        return [Flashcard(question="Q ?", answer="R") for _ in range(card_count)]
+
+    monkeypatch.setattr("app.main.generate_flashcards", fake)
 
 
 def send(content=PDF, card_count=10, difficulty="Moyen"):
