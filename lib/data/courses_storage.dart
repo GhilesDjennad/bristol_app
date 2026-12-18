@@ -88,3 +88,20 @@ class FileCoursesStorage implements CoursesStorage {
     }
   }
 }
+
+/// Les cours en mémoire seulement : rien n'est écrit sur le disque, et tout
+/// disparaît à la fermeture de l'app. Sert dans les tests.
+class InMemoryCoursesStorage implements CoursesStorage {
+  InMemoryCoursesStorage([this.saved = const []]);
+
+  /// La dernière liste sauvegardée.
+  List<Course> saved;
+
+  @override
+  Future<List<Course>> load() async => saved;
+
+  @override
+  Future<void> save(List<Course> courses) async {
+    saved = courses;
+  }
+}
