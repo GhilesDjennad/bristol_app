@@ -1,5 +1,5 @@
 name: bristol_app
-description: "A new Flutter project."
+description: "Bristol transforme un cours en PDF en flashcards à réviser."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -39,6 +39,7 @@ dependencies:
   file_picker: ^13.6.3
   path_provider: ^2.1.7
   shared_preferences: ^2.5.6
+  http: ^1.7.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

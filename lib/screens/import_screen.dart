@@ -1,7 +1,9 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
+import '../providers/flashcards_api_provider.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_dimens.dart';
 import '../theme/theme_context.dart';
@@ -14,14 +16,14 @@ import '../widgets/bristol_text_field.dart';
 import 'loading_screen.dart';
 
 /// Nouveau cours : choisir le PDF, le nommer, régler la génération.
-class ImportScreen extends StatefulWidget {
+class ImportScreen extends ConsumerStatefulWidget {
   const ImportScreen({super.key});
 
   @override
-  State<ImportScreen> createState() => _ImportScreenState();
+  ConsumerState<ImportScreen> createState() => _ImportScreenState();
 }
 
-class _ImportScreenState extends State<ImportScreen> {
+class _ImportScreenState extends ConsumerState<ImportScreen> {
   static const _minCards = 5;
   static const _maxCards = 30;
   static const _cardStep = 5;
@@ -75,14 +77,27 @@ class _ImportScreenState extends State<ImportScreen> {
   }
 
   void _generate() {
-    // Partie IA (plus tard) : envoyer _pdf au back-end, avec _cardCount
-    // et _difficulty.
+    final pdf = _pdf;
+    if (pdf == null) return;
+
+    // On lit tout maintenant : cet écran n'existera plus quand l'écran
+    // d'attente lancera la génération, ou la relancera.
+    final api = ref.read(flashcardsApiProvider);
+    final courseName = _nameController.text.trim();
+    final cardCount = _cardCount;
+    final difficulty = _difficulty;
+
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(
         builder: (context) => LoadingScreen(
-          courseName: _nameController.text.trim(),
-          cardCount: _cardCount,
+          courseName: courseName,
+          cardCount: cardCount,
+          generate: () async => api.generate(
+            pdf: await pdf.readAsBytes(),
+            cardCount: cardCount,
+            difficulty: difficulty,
+          ),
         ),
       ),
     );

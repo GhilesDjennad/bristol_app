@@ -1,0 +1,12 @@
+[tool.pytest.ini_options]
+# Les tests peuvent ainsi écrire « from app.main import app ».
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py312"
+
+[tool.ruff.lint]
+# En plus des règles par défaut : imports triés (I), pièges courants (B),
+# syntaxe Python récente (UP).
+extend-select = ["I", "B", "UP"]
