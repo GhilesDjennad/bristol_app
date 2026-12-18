@@ -4,7 +4,7 @@ from typing import Annotated
 
 from fastapi import FastAPI, Form, HTTPException, UploadFile, status
 
-from app.generator import generate_flashcards
+from app.generator import GenerationError, generate_flashcards
 from app.pdf import UnreadablePdfError, extract_pages
 from app.schemas import Difficulty, FlashcardsResponse
 from app.upload import read_pdf
@@ -32,6 +32,9 @@ def create_flashcards(
             status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)
         ) from error
 
-    return FlashcardsResponse(
-        flashcards=generate_flashcards(pages, card_count, difficulty)
-    )
+    try:
+        flashcards = generate_flashcards(pages, card_count, difficulty)
+    except GenerationError as error:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(error)) from error
+
+    return FlashcardsResponse(flashcards=flashcards)

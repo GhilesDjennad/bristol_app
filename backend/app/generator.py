@@ -2,13 +2,17 @@
 
 import logging
 
-from groq import Groq
+from groq import APIError, Groq, RateLimitError
+from pydantic import ValidationError
 
 from app.schemas import Difficulty, Flashcard, FlashcardsResponse
 from app.selection import select_text
 from app.settings import get_settings
 
 logger = logging.getLogger(__name__)
+
+# Au-delà, mieux vaut une erreur claire qu'un écran de chargement sans fin.
+TIMEOUT_SECONDS = 30
 
 # Quota gratuit de Groq : consignes, cours et réponse doivent tenir dedans.
 TOKENS_PER_MINUTE = 8000
@@ -76,6 +80,19 @@ RESPONSE_FORMAT = {
 }
 
 
+class GenerationError(Exception):
+    """Groq n'a pas pu créer les cartes. Réessayer plus tard peut suffire."""
+
+
+def rate_limit_message(error: RateLimitError) -> str:
+    """Distingue le quota par minute, vite passé, du quota par jour."""
+    # Groq indique dans cet en-tête combien de secondes attendre.
+    seconds = float(error.response.headers.get("retry-after", 60))
+    if seconds <= 60:
+        return "Trop de demandes en même temps. Réessayez dans une minute."
+    return "Le quota de génération est épuisé. Réessayez plus tard."
+
+
 def completion_budget(card_count: int) -> int:
     """Tokens réservés à la réponse : environ 90 par carte, avec une marge."""
     return 500 + 120 * card_count
@@ -92,27 +109,43 @@ def generate_flashcards(
 ) -> list[Flashcard]:
     """Demande à Groq des cartes sur ce cours."""
     settings = get_settings()
-    client = Groq(api_key=settings.groq_api_key.get_secret_value())
+    client = Groq(
+        api_key=settings.groq_api_key.get_secret_value(),
+        timeout=TIMEOUT_SECONDS,
+        # L'app a son bouton « Réessayer » : pas de relance cachée, qui ferait
+        # attendre jusqu'à une minute sans rien dire.
+        max_retries=0,
+    )
     text = select_text(pages, text_budget(card_count))
 
-    completion = client.chat.completions.create(
-        model=settings.groq_model,
-        messages=[
-            {"role": "system", "content": INSTRUCTIONS},
-            {
-                "role": "user",
-                "content": (
-                    f"Crée exactement {card_count} cartes.\n"
-                    f"Difficulté : {difficulty} ({DIFFICULTY_HINTS[difficulty]}).\n\n"
-                    f"<cours>\n{text}\n</cours>"
-                ),
-            },
-        ],
-        response_format=RESPONSE_FORMAT,
-        # Peu de raisonnement : plus rapide, et moins de tokens consommés.
-        reasoning_effort="low",
-        max_completion_tokens=completion_budget(card_count),
-    )
+    try:
+        completion = client.chat.completions.create(
+            model=settings.groq_model,
+            messages=[
+                {"role": "system", "content": INSTRUCTIONS},
+                {
+                    "role": "user",
+                    "content": (
+                        f"Crée exactement {card_count} cartes.\n"
+                        f"Difficulté : {difficulty} "
+                        f"({DIFFICULTY_HINTS[difficulty]}).\n\n"
+                        f"<cours>\n{text}\n</cours>"
+                    ),
+                },
+            ],
+            response_format=RESPONSE_FORMAT,
+            # Peu de raisonnement : plus rapide, et moins de tokens consommés.
+            reasoning_effort="low",
+            max_completion_tokens=completion_budget(card_count),
+        )
+    except RateLimitError as error:
+        logger.warning("Quota Groq dépassé : %s", error)
+        raise GenerationError(rate_limit_message(error)) from error
+    except APIError as error:
+        logger.error("Appel à Groq impossible : %r", error)
+        raise GenerationError(
+            "Le service de génération ne répond pas. Réessayez dans un instant."
+        ) from error
 
     usage = completion.usage
     logger.info(
@@ -123,8 +156,14 @@ def generate_flashcards(
         usage.completion_tokens,
     )
 
-    content = completion.choices[0].message.content
-    cards = FlashcardsResponse.model_validate_json(content).flashcards
+    try:
+        content = completion.choices[0].message.content
+        cards = FlashcardsResponse.model_validate_json(content).flashcards
+    except ValidationError as error:
+        # Réponse coupée en route, ou liste vide.
+        logger.error("Réponse de Groq inutilisable : %s", error)
+        raise GenerationError("La génération a échoué. Réessayez.") from error
+
     return [
         Flashcard(
             question=card.question.translate(REPLACEMENTS),
