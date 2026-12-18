@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'data/courses_storage.dart';
+import 'data/theme_storage.dart';
 import 'providers/courses_provider.dart';
 import 'providers/theme_provider.dart';
 import 'screens/home_screen.dart';
@@ -19,12 +20,14 @@ Future<void> main() async {
   // pendant ce temps : il n'y a pas d'écran de chargement à prévoir.
   final storage = await FileCoursesStorage.create();
   final courses = await storage.load();
+  final themeStorage = await PreferencesThemeStorage.create();
 
   runApp(
     ProviderScope(
       overrides: [
         coursesStorageProvider.overrideWithValue(storage),
         initialCoursesProvider.overrideWithValue(courses),
+        themeStorageProvider.overrideWithValue(themeStorage),
       ],
       child: const MyApp(),
     ),
