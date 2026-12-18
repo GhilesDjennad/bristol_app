@@ -4,6 +4,10 @@ name: CI
 
 on:
   push:
+    # Pas besoin de revérifier Flutter quand seul le back-end change.
+    paths-ignore:
+      - "backend/**"
+      - ".github/workflows/backend.yml"
   # Ajoute un bouton « Run workflow » pour la relancer à la main.
   workflow_dispatch:
 
