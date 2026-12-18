@@ -1,6 +1,21 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../data/courses_storage.dart';
 import '../models/course.dart';
+
+/// Où les cours sont sauvegardés. Par défaut en mémoire, sans rien écrire
+/// sur le disque (c'est ce qu'utilisent les tests) ; `main()` le remplace
+/// par le fichier JSON.
+final coursesStorageProvider = Provider<CoursesStorage>(
+  (ref) => InMemoryCoursesStorage(),
+);
+
+/// Les cours lus au lancement, avant le premier écran. Vide par défaut ;
+/// `main()` le remplace par le contenu du fichier.
+final initialCoursesProvider = Provider<List<Course>>((ref) => const []);
 
 /// Source unique des cours de l'application.
 ///
@@ -8,12 +23,13 @@ import '../models/course.dart';
 /// modifient avec `ref.read(coursesProvider.notifier).add(...)`.
 /// L'état est une liste immuable : chaque modification crée une nouvelle
 /// liste, et c'est ce changement qui prévient les écrans qui l'observent.
+/// Chaque modification est aussi sauvegardée.
 class CoursesNotifier extends Notifier<List<Course>> {
   @override
-  List<Course> build() => const [];
+  List<Course> build() => ref.watch(initialCoursesProvider);
 
   void add(Course course) {
-    state = [...state, course];
+    _set([...state, course]);
   }
 
   void recordAttempt(String courseId, Attempt attempt) {
@@ -28,22 +44,40 @@ class CoursesNotifier extends Notifier<List<Course>> {
   }
 
   void delete(String courseId) {
-    state = [
+    _set([
       for (final course in state)
         if (course.id != courseId) course,
-    ];
+    ]);
   }
 
   void reset() {
-    state = const [];
+    _set(const []);
   }
 
   /// Remplace un cours par sa version modifiée, sans toucher aux autres.
   void _update(String courseId, Course Function(Course) change) {
-    state = [
+    _set([
       for (final course in state)
         if (course.id == courseId) change(course) else course,
-    ];
+    ]);
+  }
+
+  /// Le seul endroit qui change la liste : les écrans sont prévenus tout de
+  /// suite, et la sauvegarde part en arrière-plan.
+  void _set(List<Course> courses) {
+    state = courses;
+    _save(courses);
+  }
+
+  /// L'écran n'attend pas le disque : la sauvegarde se fait sans bloquer.
+  /// Si elle échoue, on le signale dans la console sans gêner l'utilisateur.
+  void _save(List<Course> courses) {
+    final storage = ref.read(coursesStorageProvider);
+    unawaited(
+      storage.save(courses).catchError((Object error) {
+        debugPrint('Échec de la sauvegarde des cours : $error');
+      }),
+    );
   }
 }
 
