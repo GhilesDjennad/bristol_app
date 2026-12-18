@@ -216,7 +216,7 @@ class _AboutCard extends StatelessWidget {
       padding: const EdgeInsets.all(AppSpacing.xl),
       child: Row(
         children: [
-          // En attendant le nouveau logo : un « B » sur une carte citron.
+          // Le même « B » sur fond citron que l'icône de l'app.
           Container(
             width: 56,
             height: 56,
